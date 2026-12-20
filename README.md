@@ -83,7 +83,7 @@ RESPOND Master Node (kali-eminence)
 - Based on Kali Linux 2026.3
 
 ## ⚙️ Installation
-See the [wiki](https://gitlab.com/phybroptyx/kali-soc-deployment/-/wikis/home) for installation instructions.
+See the [wiki](https://github.com/phybroptyx/kali-soc-deployment/-/wikis/home) for installation instructions.
 ## 🛠️ Usage
 
 ## 🧩 Configuration
@@ -94,9 +94,9 @@ See the [wiki](https://gitlab.com/phybroptyx/kali-soc-deployment/-/wikis/home) f
 
 ✅ Phase 1: Core VM Deployment (In Progress)
 
-  - [x] Create VMs in Proxmox
-  - [x] Set up PROTECT Node (byzantium)
-  - [x] Set up DETECT Node (kali-purple)
+  - [ ] Create VMs in Proxmox
+  - [ ] Set up PROTECT Node (byzantium)
+  - [ ] Set up DETECT Node (kali-purple)
   - [ ] Set up IDENTIFY Node (kali-violet)
   - [ ] Set up RESPOND Node (kali-eminence)
 
@@ -106,12 +106,12 @@ See the [wiki](https://gitlab.com/phybroptyx/kali-soc-deployment/-/wikis/home) f
 
 - [x] Set Ansible Control Node (kali-phoenix)
 - [ ] Provide Air-gapped optional deployment configuration
-- [x] Configure Support, Analysis, and Test/Dev enclaves
-- [x] Set up local Linux Package Repository (kali-amethyst)
-- [x] Set up local Docker Image Repository/Control Node (kali-plum)
+- [ ] Configure Support, Analysis, and Test/Dev enclaves
+- [ ] Set up local Linux Package Repository (kali-amethyst)
+- [ ] Set up local Docker Image Repository/Control Node (kali-plum)
 - [ ] Set up forward RESPOND Node (kali-royal)
 - [ ] Realign RESPOND node services/capabilities (eminence/royal/violet/purple)
-- [x] Set Elastic Package Repository (kali-plum)
+- [ ] Set Elastic Package Repository (kali-plum)
 - [ ] Set up SOC Services Node (kali-indigo)
 
 ---
