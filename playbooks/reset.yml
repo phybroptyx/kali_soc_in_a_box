@@ -5,11 +5,11 @@
   gather_facts: false
   serial: 3
   vars:
-    api_host: 172.30.3.49
+    api_host: <HOST_IP>
     api_user: ansible@pam
     api_token_id: ansible-token
     api_token_secret: 63dcd660-c1f3-4cc1-bfd1-719ee2e5c7d1
-    node: cdx-pve-01
+    node: pve-kali-soc
 
     vm_ids:
       - 1002    # Kali Template (base-kali-template)

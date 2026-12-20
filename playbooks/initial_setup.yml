@@ -4,7 +4,7 @@
 #   become: true
 #   gather_facts: true
 #   vars:
-#     host: 172.30.3.49
+#     host: <HOST_IP>
 #     storage_id: "snip"
 #     storage_path: "/mnt/pve/QNAP/snip"
 #     storage_content: "snippets"

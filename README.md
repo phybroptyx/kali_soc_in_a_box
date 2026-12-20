@@ -30,15 +30,15 @@ While the developers behind Kali Purple introduced a "SOC-in-a-box" concept, it 
 
 Before deploying, make sure you have:
 
-- A server running Proxmox (min 8 cores, 64GB RAM, 1TB HDD)
+- A server running Proxmox (min 8 cores, 64GB RAM, 1TB HDD).  This project is built with Proxmox version 9.3.1
     * (currently working to reduce the system requirements)
-- **Ansible** installed (instructions included for builing Ansible Control Node)
+- **Ansible** installed (instructions [included](kali-soc-phoenix_installation.md) for building the Ansible Control Node)
 - Internet access
     * Air-gapped solution requires Internet access to build the local package/image repositories
 
 ## 📦 Node Structure
 
-DEPLOY Node (kali-soc-phoenix) 
+[DEPLOY Node (kali-soc-phoenix)](kali-soc-phoenix_installation.md)
 - Serves as the Ansible Control Node for SOC deployment (not included in SOC operations)
 - Debian Linux 13 (Trixie) operating system
 

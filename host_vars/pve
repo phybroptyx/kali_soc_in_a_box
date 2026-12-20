@@ -1,5 +1,5 @@
 # host_vars/pve
 
-proxmox_node_name: cdx-pve-01
+proxmox_node_name: pve-kali-soc
 default_bridge: vmbr0
-storage_pool: QNAP
+storage_pool: local-lvm
