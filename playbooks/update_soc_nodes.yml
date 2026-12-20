@@ -1,0 +1,261 @@
+---
+- name: Update SOC Nodes
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
+  vars:
+    domain: kali.purple
+  
+  tasks:
+
+    - name: Load vm_definitions from the clone_vm role
+      include_vars:
+        file: ../roles/clone_vm/vars/main.yml
+        name: clone_vm_vars
+
+    - name: Filter only matching VM definitions
+      set_fact:
+        selected_vm_defs: >-
+          {{
+            clone_vm_vars.vm_definitions
+            | dict2items
+            | selectattr('key', 'in', soc_nodes)
+            | items2dict
+          }}
+
+    - name: Debug selected VM definitions
+      debug:
+        var: selected_vm_defs
+
+    - name: Power up SOC VMs
+      ansible.builtin.shell: "qm start {{ vm_item.value.id }}"
+      delegate_to: 172.30.3.49
+      become: true
+      async: 30
+      poll: 2
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+
+    - name: Wait for SOC Nodes to be available via SSH
+      ansible.builtin.wait_for:
+        host: "{{ vm_item.value.ip }}"
+        port: 22
+        timeout: 600
+        state: started
+      async: 600
+      poll: 0
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.key }}"
+      register: wait_jobs
+
+    - name: Check for SSH availability
+      ansible.builtin.async_status:
+        jid: "{{ vm_item.ansible_job_id }}"
+      register: ssh_result
+      until: ssh_result.finished | default(false)
+      retries: 60
+      delay: 10
+      loop: "{{ wait_jobs.results }}"
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.vm_item.key }}"
+
+    - name: Obtain SSH Key for Ansible user
+      become: false
+      ansible.builtin.set_fact:
+        ansible_ssh_public_key: "{{ lookup('file', '../generated_keys/ansible_kali.pub') }}"
+        ansible_ssh_private_key: "../generated_keys/ansible_kali"
+
+    - name: Add hosts to known_hosts securely (with retry)
+      vars:
+        ssh_host_key: >-
+          {{ lookup('pipe', 'ssh-keyscan -H ' ~ vm_item.value.ip ~ ' 2>/dev/null') | default('') }}
+      ansible.builtin.known_hosts:
+        name: "{{ vm_item.value.ip }}"
+        key: "{{ ssh_host_key }}"
+      become: false
+      register: known_hosts_result
+      until: ssh_host_key != ''   # Retry only if ssh-keyscan failed to return a key
+      retries: 5
+      delay: 5
+      failed_when: known_hosts_result.failed and ssh_host_key == ''   # Only fail if after retries still empty
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.key }}"
+
+    - name: Set up DNS resolver configuration
+      ansible.builtin.shell:
+        cmd: |
+          echo 'search {{ vm_item.value.domain }}' > /tmp/resolv.conf
+          echo 'nameserver {{ vm_item.value.dns_server }}' >> /tmp/resolv.conf
+          chmod 644 /tmp/resolv.conf
+          chown root:root /tmp/resolv.conf
+          mv /tmp/resolv.conf /etc/resolv.conf
+      delegate_to: "{{ vm_item.value.ip }}"
+      become: true 
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+
+    - name: Update /etc/hosts file
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s+.*'
+        line: "{{ vm_item.value.ip }} {{ vm_item.value.name }}.{{ vm_item.value.domain }} {{ vm_item.value.name }}"
+        state: present
+        backrefs: true
+      delegate_to: "{{ vm_item.value.ip }}"
+      become: true 
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.ip }} {{ vm_item.value.name }}.{{ vm_item.value.domain }} {{ vm_item.value.name }}"
+
+    - name: Update /etc/apt/sources.list
+      ansible.builtin.shell:
+        sed -i.bak 's|deb http://http\.kali\.org|deb [trusted=yes] http://kali-amethyst.kali.purple|' /etc/apt/sources.list
+      args:
+        executable: /bin/bash
+      delegate_to: "{{ vm_item.value.ip }}"
+      when: soc_deployment_type == '3'
+      become: true
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+    
+    - name: Upgrade OpenSSH server on all nodes
+      ansible.builtin.apt:
+        name: openssh-server
+        state: latest
+        update_cache: yes
+        force_apt_get: yes
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      delegate_to: "{{ vm_item.value.ip }}"
+      become: true
+      async: 120
+      poll: 20
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+
+    - name: Perform upgrade on all installed Linux packages
+      ansible.builtin.apt:
+        update_cache: yes
+        upgrade: dist
+        force_apt_get: yes
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      delegate_to: "{{ vm_item.value.ip }}"
+      become: true
+      async: 7200         # 2 hours max runtime
+      poll: 0             # fire-and-forget
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+      register: upgrade_jobs
+
+    - name: Wait for Linux upgrade to complete
+      async_status:
+        jid: "{{ vm_item.ansible_job_id }}"
+      register: upgrade_status
+      until: upgrade_status.finished
+      retries: 1200
+      delay: 30
+      delegate_to: "{{ vm_item.vm_item.value.ip }}"
+      become: true
+      loop: "{{ upgrade_jobs.results }}"
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.vm_item.value.name }}"
+
+    - name: Remove dependencies that are no longer required
+      ansible.builtin.apt:
+        autoremove: yes
+      delegate_to: "{{ vm_item.value.ip }}"
+      become: true
+      async: 3600         # 1 hour max runtime
+      poll: 0             # fire-and-forget
+      loop: >-
+        {{
+          selected_vm_defs
+          | dict2items
+          | rejectattr('key', 'equalto', 'byzantium')
+          | rejectattr('key', 'equalto', 'kali-setup')
+        }}
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.value.name }}"
+      register: autoremove_jobs
+
+    - name: Check upgrade status (1 min poll)
+      async_status:
+        jid: "{{ vm_item.ansible_job_id }}"
+      delegate_to: "{{ vm_item.vm_item.value.ip }}"
+      become: true
+      register: autoremove_status
+      until: autoremove_status.finished | default(false)
+      retries: 120
+      delay: 60
+      loop: "{{ autoremove_jobs.results }}"
+      loop_control:
+        loop_var: vm_item
+        label: "{{ vm_item.vm_item.value.name }}"

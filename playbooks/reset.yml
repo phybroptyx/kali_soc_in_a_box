@@ -1,0 +1,48 @@
+---
+- name: Delete Kali SOC VMs
+  hosts: node_1
+  become: false
+  gather_facts: false
+  serial: 3
+  vars:
+    api_host: 172.30.3.49
+    api_user: ansible@pam
+    api_token_id: ansible-token
+    api_token_secret: 63dcd660-c1f3-4cc1-bfd1-719ee2e5c7d1
+    node: cdx-pve-01
+
+    vm_ids:
+      - 1002    # Kali Template (base-kali-template)
+      - 1003    # SETUP (kali-setup)
+      - 101    # PROTECT (byzantium)
+      - 201     # SUPPORT (kali-amethyst)
+      - 202     # SUPPORT (kai-plum)
+      - 301     # DETECT (kali-purple)
+      - 302     # IDENTIFY (kai-violet)
+      - 303     # RESPOND (kali-eminence)
+      - 304     # RESPOND (kali-royal)
+
+  tasks:
+    - name: Stop the VMs
+      community.general.proxmox_kvm:
+        api_host: "{{ api_host }}"
+        api_user: "{{ api_user }}"
+        api_token_id: "{{ api_token_id }}"
+        api_token_secret: "{{ api_token_secret }}"
+        node: "{{ node }}"
+        vmid: "{{ item }}"
+        state: stopped
+      loop: "{{ vm_ids }}"
+      ignore_errors: true
+
+    - name: Delete VMs
+      community.general.proxmox_kvm:
+        api_host: "{{ api_host }}"
+        api_user: "{{ api_user }}"
+        api_token_id: "{{ api_token_id }}"
+        api_token_secret: "{{ api_token_secret }}"
+        node: "{{ node }}"
+        vmid: "{{ item }}"
+        state: absent
+      loop: "{{ vm_ids }}"
+      ignore_errors: true

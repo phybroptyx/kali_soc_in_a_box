@@ -1,0 +1,23 @@
+---
+# - name: Power up {{ vm }}
+#   shell: >
+#     qm start {{ vm_id }}
+#   delegate_to: 172.30.3.49
+#   become: true
+#   ignore_errors: true
+
+- name: Check if VM {{ vm }} is running
+  shell: >
+    qm status {{ vm_id }} | grep -q 'status: running'
+  register: vm_is_running
+  delegate_to: 172.30.3.49
+  become: true
+  ignore_errors: true
+  changed_when: false
+
+- name: Power up {{ vm }} if it is not running
+  shell: > 
+    qm start {{ vm_id }}
+  delegate_to: 172.30.3.49
+  become: true
+  when: vm_is_running.rc != 0

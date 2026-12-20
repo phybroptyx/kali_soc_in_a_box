@@ -1,0 +1,19 @@
+---
+- name: Obtain SSH Key for Ansible user
+  become: false
+  ansible.builtin.set_fact:
+    ansible_ssh_public_key: "{{ lookup('file', '../generated_keys/ansible_kali.pub') }}"
+    ansible_ssh_private_key: "../generated_keys/ansible_kali"
+
+- name: Add setup host to known_hosts securely
+  ansible.builtin.known_hosts:
+    name: "{{ ip }}"
+    key: "{{ lookup('pipe', 'ssh-keyscan {{ ip }}') }}"
+  # run_once: true
+  become: false
+
+# - name: Set user {{ root_user }} password to '{{ root_password }}'
+#   ansible.builtin.command: >
+#     ssh -i {{ ansible_ssh_private_key }} ansible@{{ ip }} 'echo {{ root_user }}:{{ root_password }} | sudo chpasswd'
+#   # run_once: true
+#   become: false

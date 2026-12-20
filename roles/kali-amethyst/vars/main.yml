@@ -1,0 +1,40 @@
+---
+vm: kali-amethyst
+packages:
+  - name: apache2
+  - name: apt-mirror
+  - name: apt-utils
+  - name: wget
+  - name: apt-transport-https
+  - name: dpkg-dev
+repo_base: "/var/www/html/repo"
+elastic_dir: "{{ repo_base }}/artifacts.elastic.co/downloads"
+linux_versions:
+  elasticsearch: "9.0.1"
+  kibana: "9.0.1"
+  logstash: "9.0.1"
+beats_versions_linux:
+  - "9.0.1"
+  - "8.18.1"
+  - "8.17.6"
+beats_versions_windows:
+  - "9.0.1"
+  - "8.18.1"
+  - "8.17.6"
+  - "8.12.2"
+  - "8.11.4"
+  - "7.17.28"
+  - "7.13.4"
+components:
+  elasticsearch:
+    url: "https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-{{ linux_versions.elasticsearch }}-amd64.deb"
+  kibana:
+    url: "https://artifacts.elastic.co/downloads/kibana/kibana-{{ linux_versions.kibana }}-amd64.deb"
+  logstash:
+    url: "https://artifacts.elastic.co/downloads/logstash/logstash-{{ linux_versions.logstash }}-amd64.deb"
+beats:
+  - { name: "auditbeat", linux_versions: "{{ beats_versions_linux }}", windows_versions: "{{ beats_versions_windows }}" }
+  - { name: "elastic-agent", linux_versions: "{{ beats_versions_linux }}", windows_versions: "{{ beats_versions_windows }}" }
+  - { name: "filebeat", linux_versions: "{{ beats_versions_linux }}", windows_versions: "{{ beats_versions_windows }}" }
+  - { name: "metricbeat", linux_versions: "{{ beats_versions_linux }}", windows_versions: "{{ beats_versions_windows }}" }
+  - { name: "winlogbeat", linux_versions: "{{ beats_versions_linux }}", windows_versions: "{{ beats_versions_windows }}" }

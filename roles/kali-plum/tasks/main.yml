@@ -1,0 +1,12 @@
+---
+- name: Set up kali-plum for Docker deployment
+  import_tasks: setup.yml
+
+- name: Install and configure Docker
+  import_tasks: ../roles/common/tasks/install_docker.yml
+
+- name: Set up Portainer
+  import_tasks: ../roles/common/tasks/install_portainer.yml
+
+- name: Download Docker images
+  import_tasks: download_docker_images.yml

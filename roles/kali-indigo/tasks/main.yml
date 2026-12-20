@@ -1,0 +1,6 @@
+---
+- name: Load global vars
+  include_vars:
+    file: vars/global.vars
+
+# tasks file for kali-indigo

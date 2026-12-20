@@ -1,0 +1,60 @@
+---
+- name: Wait for user confirmation before continuing
+  pause:
+    prompt: |
+      Consult the Wiki, Step 2 - Building the PROTECT Node, before continuing.
+      Press ENTER when PROTECT node is powered off.
+
+- name: Wait for PROTECT Node to settle down before continuing
+  pause:
+    seconds: 10
+
+- name: Eject ISO from PROTECT Node
+  shell: >
+    qm set 101 -delete ide2
+  delegate_to: 172.30.3.49
+
+- name: Reverting VM parameters
+  shell: >
+    qm set 101
+    --bootdisk=scsi0
+    --boot order=scsi0
+    --memory 4096
+    --cores 2
+    --sockets 2
+  delegate_to: 172.30.3.49
+
+- name: Power up PROTECT Node
+  shell: >
+    qm start 101
+  delegate_to: 172.30.3.49
+
+- name: Configure PROTECT node
+  pause:
+    prompt: |
+      1. Log into PROTECT node when boot up is complete.  
+      
+      2. Configure the LAN interface IP settings (LAN should be assigned 10.10.10.1/24) with no DHCP Server or LAGGs/VLANs configured.  Log off the node when done.
+
+      3. From the 'kali-setup' node, double-click the 'PROTECT-Setup' icon on the desktop (click "Launch Anyway" in the "Untrusted link launcher" window.)
+
+      4. You'll be greeted by a warning about your connection not being private. Accept the risks to continue to the site. You'll see the login portal of the OPNsense firewall. Log in with the root credentials you set during setup.
+
+      5. You will arrive at the System -> Firmware -> Status page.  On the "Status" tab, select "Check for updates."  If there are updates present, a message will appear listing the patch notes.  Click "Close."  You'll be returned to the "Updates" tab.
+
+      6. Scroll to the bottom and click "Update", then "OK" to begin installing updates.  THIS MAY TAKE SEVERAL MINUTES TO COMPLETE.  The PROTECT node will reboot upon completion.
+
+      7. After the PROTECT node reboots, log back in.  Navigate to System -> Firmware -> Status.  On the "Status" tab, select "Check for updates."  After a few seconds, you should see that no updates are needed.
+
+      8. Navigate to System -> Firmware -> Plugins.  Search for "os-squid" and click the "+" on the right to install the plugin.  This is complete when "***DONE***" appears in the status window.  Do the same for "os-qemu-guest-agent".  Refresh your browser.
+
+      9. Navigate to System -> Configuration -> Backups.
+
+      10. In the "Restore" section, click "Browse..."  Select the file "byzantium-settings.xml" on the Desktop.
+
+      11. Click "Restore configuration" to apply firewall settings.  This will configure interfaces, VLANs, NAT, aliases, and firewall rules.  The PROTECT node will reboot upon completion.
+
+      12. Further access to the firewall will be at https://byzantium.kali.purple:8443, or https://10.10.10.1:8443.
+
+      Press ENTER when complete to move on with SOC setup.
+      

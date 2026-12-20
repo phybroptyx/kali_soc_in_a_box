@@ -1,0 +1,26 @@
+---
+- name: Clean up any old SSH keys
+  file:
+    path: "{{ ssh_key_dir }}"
+    state: absent
+
+- name: Ensure SSH key directory exists
+  file:
+    path: "{{ ssh_key_dir }}"
+    state: directory
+    mode: '0700'
+
+- name: Generate SSH key pair for Ansible
+  ansible.builtin.shell: |
+    ssh-keygen -t ed25519 -f {{ ssh_key_dir }}/{{ ssh_key_name }} -N '' -q
+  args:
+    creates: "{{ ssh_key_dir }}/{{ ssh_key_name }}"
+
+- name: Read public key
+  ansible.builtin.slurp:
+    src: "{{ ssh_key_dir }}/{{ ssh_key_name }}.pub"
+  register: pubkey_data
+
+- name: Set public key fact
+  set_fact:
+    ansible_ssh_public_key: "{{ pubkey_data.content | b64decode }}"

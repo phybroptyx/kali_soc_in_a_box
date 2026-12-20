@@ -1,0 +1,23 @@
+---
+- name: Wait for SSH ({{ vm }})
+  import_tasks: ../roles/common/tasks/wait_for_ssh.yml
+
+- name: Obtain SSH Key for Ansible user
+  become: false
+  ansible.builtin.set_fact:
+    ansible_ssh_public_key: "{{ lookup('file', '../generated_keys/ansible_kali.pub') }}"
+    ansible_ssh_private_key: "../generated_keys/ansible_kali"
+
+- name: Add host to known_hosts securely
+  ansible.builtin.known_hosts:
+    name: "{{ ip }}"
+    key: "{{ lookup('pipe', 'ssh-keyscan {{ ip }} 2>/dev/null') }}"
+  become: false  
+
+- name: Set up DNS resolver configuration on {{ vm }}
+  import_tasks: ../roles/common/tasks/set_dns_resolver.yml
+  vars:
+    host: "{{ ip }}"
+    vm_name: "{{ vm }}"
+    domain: kali.purple
+    dns_ip: "{{ dns }}"

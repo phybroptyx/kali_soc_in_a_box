@@ -1,0 +1,16 @@
+---
+- name: Load global vars
+  include_vars:
+    file: vars/global.vars
+
+- name: Set up kali-amethyst
+  import_tasks: setup.yml
+
+- name: Download Elastic.co packages
+  import_tasks: pull_elastic_packages.yml
+
+- name: Execute APT mirror
+  import_tasks: apt_mirror.yml
+
+- name: Configure Apache for repo hosting
+  import_tasks: configure_repo.yml

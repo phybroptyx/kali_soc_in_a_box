@@ -1,0 +1,56 @@
+---
+- name: Install Elasticsearch
+  ansible.builtin.shell: |
+    wget http://{{ repository }}/repo/artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.0.1-amd64.deb
+    dpkg -i elasticsearch-9.0.1-amd64.deb | tee -a /tmp/elastic_install.log
+  environment:
+    HOSTNAME: "{{ detect }}"
+  become: true
+
+- name: Extract elastic superuser password from log
+  ansible.builtin.shell: |
+    grep "The generated password for the elastic built-in superuser is :" /tmp/elastic_install.log | awk -F': ' '{print $2}'
+  register: elastic_password_raw
+  changed_when: false
+  become: true
+
+- name: Set elastic_password fact
+  ansible.builtin.set_fact:
+    default_elastic_password: "{{ elastic_password_raw.stdout | trim }}"
+
+- name: Convert Elasticsearch installation to single-node setup
+  ansible.builtin.shell: |
+    sed -e '/cluster.initial_master_nodes/ s/^#*/#/' -i /etc/elasticsearch/elasticsearch.yml
+    echo "discovery.type: single-node" | tee -a /etc/elasticsearch/elasticsearch.yml
+  become: true
+
+- name: Ensure Elasticsearch is enabled and running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  become: true
+  loop:
+    - elasticsearch
+
+- name: Change 'elastic' user password
+  ansible.builtin.shell: |
+    curl -sk -X POST "https://{{ detect }}:9200/_security/user/elastic/_password" \
+      -u elastic:"{{ default_elastic_password }}" \
+      -H "Content-Type: application/json" \
+      -d '{"password": "P@ssw0rd"}'
+  register: elastic_password_change
+  retries: 30
+  delay: 10
+  until: "{{ elastic_password_change.rc == 0 and 'error' not in elastic_password_change.stdout }}"
+  changed_when: "{{ 'error' not in elastic_password_change.stdout }}"
+  failed_when: "{{ elastic_password_change.rc != 0 or 'error' in elastic_password_change.stdout }}"
+  become: true
+
+- name: Verify login to Elasticsearch with new 'elastic' password
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd https://{{ detect }}:9200
+  register: elastic_login_check
+  changed_when: false
+  failed_when: "{{ elastic_login_check.rc != 0 or 'You Know, for Search' not in elastic_login_check.stdout }}"
+  become: true

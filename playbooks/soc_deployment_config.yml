@@ -1,0 +1,153 @@
+- name: Prompt for SOC Deployment Type
+  hosts: localhost
+  gather_facts: false
+  vars_prompt:
+    - name: soc_deployment_type
+      prompt: |
+        Select type of SOC deployment:
+
+        1 - Kali SOC v1.0 (Traditional 4-node deployment)
+
+          MINIMUM REQUIREMENTS:  16 virtual CPUs, 46 GB RAM, 2.75 TB HDD
+
+            NODES:
+              byzantium (PROTECT): 2 CPU, 2 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 6 CPU, 16 GB RAM, 512 GB HDD
+
+                                 INTERNET
+                                    |
+                                byzantium
+                                    |
+                    -------------------------------
+                    |               |             |
+                kali-violet   kali-purple   kali-eminence
+                              ( OPERATIONS )
+
+
+        2 - (FUTURE) Kali SOC 2.0 (5-node deployment)
+
+          MINIMUM REQUIREMENTS:  20 virtual CPUs, 62 GB RAM, 3.75 TB HDD
+
+            NODES:
+              byzantium (PROTECT): 2 CPU, 2 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 4 CPU, 16 GB RAM, 512 GB HDD
+              kali-royal (RESPOND): 6 CPU, 16 GB RAM, 1 TB HDD
+
+                                 INTERNET
+                                    |
+        kali-royal ------------ byzantium
+         ( DMZ )                    |
+                    -------------------------------
+                    |               |             |
+                kali-violet   kali-purple   kali-eminence
+                              ( OPERATIONS )
+
+
+        3 - (FUTURE) Kali SOC 3.0 (8-node offline deployment)
+
+          MINIMUM REQUIREMENTS:  36 virtual CPUs, 86 GB RAM, 5 TB HDD
+
+            NODES:
+              byzantium (PROTECT): 2 CPU, 2 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 4 CPU, 16 GB RAM, 512 GB HDD
+              kali-royal (RESPOND): 6 CPU, 16 GB RAM, 1 TB HDD
+              kali-plum (Docker Repository/Docker Control Node): 4 CPU, 4 GB RAM, 256 GB HDD
+              kali-amethyst (APT Mirror): 4 CPU, 4 GB RAM, 512 GB HDD
+              kali-indigo (SOC Services Node): 8 CPU, 16 GB RAM, 512 GB HDD
+
+                                    X
+                                    |
+        kali-royal ------------ byzantium -----------------------------------------------
+         ( DMZ )                    |                                                   |
+                    -------------------------------                       ---------------------------
+                    |               |             |                       |             |           |
+                kali-violet   kali-purple   kali-eminence           kali-amethyst   kali-plum   kali-indigo
+                              ( OPERATIONS )                                      ( SUPPORT )
+
+      private: no
+      default: "1"
+
+    # - name: cidr_opnet
+    #   prompt: |
+    #     Enter Operations Network CIDR header (e.g. 192.168.253):
+    #   private: no
+    #   default: "192.168.253"
+      
+    # - name: cidr_dmz
+    #   prompt: |
+    #     Enter DMZ Network CIDR header (e.g. 10.20.30):
+    #   private: no
+    #   default: "10.20.30"
+      
+    # - name: cidr_support
+    #   prompt: |
+    #     Enter DMZ Network CIDR header (e.g. 192.168.200):
+    #   private: no
+    #   default: "192.168.200"
+
+  tasks:
+  
+    - name: Validate SOC deployment selection
+      fail:
+        msg: "Invalid SOC deployment selection '{{ soc_deployment_type }}'. Please enter 1, 2, or 3."
+      # when: soc_deployment_type not in ['1']
+      when: soc_deployment_type not in ['1', '2', '3']
+    
+    - name: Set global SOC deployment type fact
+      set_fact:
+        soc_deployment_type_global: "{{ soc_deployment_type }}"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Set node list and deployment type based on selection
+      set_fact:
+        soc_nodes: >-
+          {{
+            {
+              '1': ['kali-setup', 'byzantium', 'kali-violet','kali-violet', 'kali-purple', 'kali-eminence'],
+              '2': ['kali-setup', 'byzantium', 'kali-violet', 'kali-purple', 'kali-eminence', 'kali-royal'],
+              '3': ['kali-setup', 'byzantium', 'kali-violet', 'kali-purple', 'kali-eminence', 'kali-royal', 'kali-plum', 'kali-amethyst', 'kali-indigo']
+            }[soc_deployment_type]
+          }}
+        deployment_type: >-
+          {{
+            {
+              '1': 'Kali SOC v1.0 (Traditional 4-node)',
+              '2': 'Kali SOC v2.0 (5-node)',
+              '3': 'Kali SOC v3.0 Offline (8-node)'
+            }[soc_deployment_type]
+          }}
+      vars:
+        ansible_fact_cacheable: true
+
+    - name: Write deployment vars to each play vars directory
+      template:
+        src: ../templates/global_vars.j2
+        # dest: ../roles/{{ item }}/vars/global_vars.yml
+        dest: ../group_vars/global_vars.yml
+      # loop:
+      #   - clone_vm
+      #   - kali-amethyst
+      #   - kali-plum
+      #   - kali-indigo
+      #   - kali-purple
+      #   - kali-violet
+      #   - kali-royal
+      #   - kali-eminence
+      #   - onboard_linux
+      #   - update_sources_local
+      delegate_to: localhost
+
+    - name: Display selected SOC deployment details
+      debug:
+        msg:
+
+          - "Selected deployment type: {{ deployment_type }}"
+          - "SOC Deployment Type: {{ soc_deployment_type }}"
+          - "Nodes to deploy: {{ soc_nodes }}"

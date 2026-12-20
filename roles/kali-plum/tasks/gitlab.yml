@@ -1,0 +1,69 @@
+---
+- name: Copy GitLab stack configuration file to kali-plum
+  copy:
+    src: gitlab/docker-compose.yml
+    dest: /docker/stacks/gitlab
+    owner: ansible
+    group: ansible
+    mode: '0644'
+
+- name: Start up GitLab stack
+  ansible.builtin.shell:
+    cmd: docker compose up -d
+  args:
+    chdir: /docker/stacks/gitlab
+
+- name: Wait for GitLab to be available
+  ansible.builtin.shell: |
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://{{ gitlab_ip }}/users/sign_up)
+    [ "$STATUS" -eq 200 ]
+  register: gitlab_status_check
+  retries: 60
+  delay: 10
+  until: gitlab_status_check.rc == 0
+  changed_when: false
+  delegate_to: 10.10.10.40
+
+- name: Extract GitLab initial root password from container
+  ansible.builtin.shell: |
+    docker exec soc_gitlab grep 'Password:' /etc/gitlab/initial_root_password | awk '{print $2}'
+  register: gitlab_root_password
+  changed_when: false
+
+- name: Display GitLab initial root password
+  ansible.builtin.debug:
+    msg: "{{ gitlab_root_password }}"
+
+# - name: Simulate browser session - get CSRF token and store cookies
+#   ansible.builtin.shell: |
+#     curl -c /tmp/gitlab_cookie.txt -s http://192.168.200.15/users/sign_in \
+#       | grep -oP 'name="authenticity_token" value="\K[^"]+'
+#   register: auth_token
+#   changed_when: false
+#   delegate_to: 10.10.10.40
+
+# - name: Log in as root (using same cookies from CSRF token fetch)
+#   ansible.builtin.shell: |
+#     curl -s -c /tmp/gitlab_cookie.txt -b /tmp/gitlab_cookie.txt \
+#       -X POST http://192.168.200.15/users/sign_in \
+#       -F "user[login]=root" \
+#       -F "user[password]={{ gitlab_root_password.stdout }}" \
+#       -F "authenticity_token={{ auth_token.stdout }}"
+#   register: login_result
+#   changed_when: false
+#   failed_when: login_result.rc != 0 or "'Invalid Login' in login_result.stdout"
+#   delegate_to: 10.10.10.40
+
+# - name: Create new GitLab user (with valid token and cookie)
+#   ansible.builtin.shell: |
+#     curl -s -b /tmp/gitlab_cookie.txt -c /tmp/gitlab_cookie.txt \
+#       -X POST http://192.168.200.15/users \
+#       -F "new_user[name]=SOC Administrator" \
+#       -F "new_user[username]=socadmin" \
+#       -F "new_user[email]=socadmin@kali.purple" \
+#       -F "new_user[password]=P@ssw0rd303P@ssw0rd303" \
+#       -F "authenticity_token={{ auth_token.stdout }}"
+#   register: user_create_result
+#   changed_when: true
+#   failed_when: "'422' in user_create_result.stdout or 'error' in user_create_result.stdout"
+#   delegate_to: 10.10.10.40

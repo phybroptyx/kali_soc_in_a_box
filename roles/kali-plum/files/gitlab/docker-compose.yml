@@ -1,0 +1,27 @@
+version: "3.9"
+services:
+  gitlab:
+    container_name: soc_gitlab
+    image: kali-plum.kali.purple:5000/gitlab/gitlab-ce:18.0.0-ce.0
+    restart: unless-stopped
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        gitlab_rails['initial_root_password'] = 'P@ssw0rd'
+        puma['worker_processes'] = 0 # disable cluster mode to avoid more memory usage
+    networks:
+      Support:
+        ipv4_address: 192.168.200.15
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+    shm_size: 2gb
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+
+networks:
+  Support:
+    external: true
+    name: Support

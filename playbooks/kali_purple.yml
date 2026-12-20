@@ -1,0 +1,9 @@
+---
+- name: Set up DETECT node
+  hosts: detect
+  become: true
+  gather_facts: false
+
+  roles:
+
+    - role: ../roles/kali-purple

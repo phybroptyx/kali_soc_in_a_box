@@ -1,0 +1,5 @@
+# host_vars/pve
+
+proxmox_node_name: cdx-pve-01
+default_bridge: vmbr0
+storage_pool: QNAP

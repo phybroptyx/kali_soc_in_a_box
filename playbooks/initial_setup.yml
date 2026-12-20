@@ -1,0 +1,82 @@
+---
+# - name: Set Up Proxmox Virtual Environment
+#   hosts: pve
+#   become: true
+#   gather_facts: true
+#   vars:
+#     host: 172.30.3.49
+#     storage_id: "snip"
+#     storage_path: "/mnt/pve/QNAP/snip"
+#     storage_content: "snippets"
+#     packages: 
+#       - libguestfs-tools
+#       - p7zip-full
+#       - pv
+#       - openvswitch-switch
+
+#   roles:
+
+#     # - role: ../roles/common
+#     - role: ../roles/set_up_pve
+
+- name: Generate SSH key for Kali VMs
+  hosts: localhost
+  gather_facts: false
+  vars:
+    ssh_key_dir: "../generated_keys"
+    ssh_key_name: "ansible_kali"
+
+  roles:
+
+    - role: ../roles/generate_ssh_keys
+
+# - name: Add static routes for kali-phoenix
+#   hosts: localhost
+#   become: true
+#   tasks:
+#     - name: Ensure specific static routes are present
+#       ansible.builtin.command: >
+#         ip route add {{ item }} via 10.10.10.1
+#       args:
+#         warn: false
+#       loop:
+#         - 192.168.10.0/24
+#         - 192.168.110.0/24
+#         - 192.168.200.0/24
+#         - 192.168.253.0/24
+#         - 10.20.30.0/24
+#       register: route_add
+#       failed_when: false
+
+#     - name: Ignore errors for already existing routes
+#       ansible.builtin.debug:
+#         msg: "Route '{{ item.item }}' add result: {{ item.rc == 0 | ternary('Added', 'Already exists or failed') }}"
+#       loop: "{{ route_add.results }}"
+
+- name: Create Kali cloud image and OPNsense ISO on Proxmox
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars:
+    kali_image_path: /mnt/pve/QNAP/template/iso/kali-linux-qemu-amd64.qcow2
+    vmid: 1002
+    vmname: base-kali-template
+
+  roles:
+    - role: ../roles/download_image
+    - role: ../roles/extract_image
+    - role: ../roles/customize_image
+
+- name: Create Kali cloud template on Proxmox
+  hosts: node_1
+  become: true
+  gather_facts: false
+  # pre_tasks:
+
+  # - name: (TEMPORARY TASK) Make a backup of modified QCOW2 image
+  #   pause:
+  #     prompt: |
+  #       Press ENTER when image backup is complete.
+
+  roles:
+    - role: ../roles/create_template

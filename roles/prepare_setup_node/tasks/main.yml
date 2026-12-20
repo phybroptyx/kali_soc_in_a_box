@@ -1,0 +1,5 @@
+---
+- name: Configuring Network Interface of Setup Node
+  shell: >
+    qm set 1003 --net0 virtio,bridge=vmbr303
+  delegate_to: 172.30.3.49

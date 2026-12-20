@@ -1,0 +1,7 @@
+---
+images:
+  # - { name: Kali Linux 2025.1a, url: https://cdimage.kali.org/kali-2025.1a/kali-linux-2025.1a-qemu-amd64.7z, file: kali-linux-2025.1a-qemu-amd64.7z }
+  - { name: Kali Linux 2025.1c, url: https://cdimage.kali.org/kali-2025.1c/kali-linux-2025.1c-qemu-amd64.7z, file: kali-linux-2025.1c-qemu-amd64.7z }
+  # - { name: Kali Linux 2025.1a, url: https://cdimage.kali.org/kali-weekly/kali-linux-2025-W16-qemu-amd64.7z, file: kali-linux-2025.1a-qemu-amd64.7z }
+  - { name: OPNsense Open Source Firewall 25.1, url: https://mirrors.ocf.berkeley.edu/opnsense/releases/25.1/OPNsense-25.1-dvd-amd64.iso.bz2, file: OPNsense-25.1-dvd-amd64.iso.bz2 }
+

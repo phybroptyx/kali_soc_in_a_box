@@ -1,0 +1,9 @@
+---
+# - name: Load global vars
+#   include_vars:
+#     file: vars/global.vars
+    
+- name: Tag base template with 'template'
+  shell: >
+    qm set 1002 --tags template
+

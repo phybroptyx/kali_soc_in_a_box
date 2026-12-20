@@ -1,0 +1,26 @@
+---
+- name: Install Docker Engine
+  apt:
+    name:
+      - docker.io
+      - docker-compose
+    state: present
+    update_cache: no
+  become: true
+
+- name: Ensure Docker is enabled and running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add user to Docker group
+  user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: yes
+
+- name: Set permissions on Docker socket
+  file:
+    path: /var/run/docker.sock
+    mode: '0666'

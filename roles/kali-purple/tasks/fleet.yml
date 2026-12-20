@@ -1,0 +1,53 @@
+---
+- name: Create Fleet Server Policy via curl
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X POST "https://{{ detect }}:5601/api/fleet/agent_policies" \
+      -H "Content-Type: application/json" \
+      -H "kbn-xsrf: true" \
+      -d '{
+        "name": "Fleet Server Policy",
+        "namespace": "default",
+        "description": "Policy for Fleet Server",
+        "is_managed": true,
+        "monitoring_enabled": ["logs", "metrics"],
+        "inactivity_timeout": 1209600,
+        "has_fleet_server": true
+      }'
+  register: fleet_policy_curl
+  changed_when: "'error' not in fleet_policy_curl.stdout"
+  failed_when: fleet_policy_curl.rc != 0 or '"statusCode":400' in fleet_policy_curl.stdout
+
+- name: Parse Fleet Server Policy ID from curl response
+  set_fact:
+    fleet_server_policy_id: "{{ (fleet_policy_curl.stdout | from_json).item.id }}"
+
+- name: Parse Fleet Server Service Token from curl response (if present)
+  set_fact:
+    fleet_server_service_token: "{{ (fleet_policy_curl.stdout | from_json).item.fleet_server_host.default_fleet_server_service_token }}"
+  when: >
+    (fleet_policy_curl.stdout | from_json).item.fleet_server_host is defined and
+    (fleet_policy_curl.stdout | from_json).item.fleet_server_host.default_fleet_server_service_token is defined
+
+
+# - name: Install Fleet
+#   ansible.builtin.shell: |
+#     curl -L -O https://{{ repository }}/repo/artifacts.elastic.co/downloads/beats/elastic-agent/elastic-agent-{{ elastic_version }}-linux-x86_64.tar.gz
+#     tar xzvf elastic-agent-{{ elastic_version }}-linux-x86_64.tar.gz
+#     cd elastic-agent-{{ elastic_version }}-linux-x86_64
+#     ./elastic-agent install --fleet-server-es=https://{{ detect }}:9200 \
+#     --fleet-server-service-token={{ --fleet-server-service-token }} \
+#     --fleet-server-policy=fleet-server-policy \
+#     --fleet-server-es-ca-trusted-fingerprint={{ --fleet-server-es-ca-trusted-fingerprint }} \
+#     --fleet-server-port=8220 --force
+
+# - name: Enroll Elastic Agent into Fleet
+#   ansible.builtin.command: >
+#     /opt/Elastic/Agent/elastic-agent install
+#     --fleet-server-es={{ fleet_server_es }}
+#     --fleet-server-service-token={{ fleet_server_service_token }}
+#     --fleet-server-policy={{ fleet_server_policy }}
+#     --fleet-server-es-ca-trusted-fingerprint={{ fleet_server_es_ca_fingerprint }}
+#     --fleet-server-port={{ fleet_server_port }}
+#   args:
+#     creates: /opt/Elastic/Agent/state/enrolled

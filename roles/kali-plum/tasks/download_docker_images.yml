@@ -1,0 +1,14 @@
+---
+- name: Pull Docker Images
+  shell: |
+    docker pull "{{ item.image }}"
+    docker tag "{{ item.image }}" "{{ vm_fqdn }}:5000/{{ item.image }}"
+  loop: "{{ docker_images | default([]) }}"
+  ignore_errors: true
+
+- name: Push Docker Images to local registry
+  shell: |
+    docker image push "{{ vm_fqdn }}:5000/{{ item.image }}"
+    docker image rm "{{ item.image }}"
+  loop: "{{ docker_images | default([]) }}"
+  ignore_errors: true

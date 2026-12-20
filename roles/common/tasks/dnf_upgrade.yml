@@ -1,0 +1,6 @@
+---
+- name: Perform distribution update
+  ansible.builtin.dnf:
+    name: '*'
+    state: latest
+  become: true

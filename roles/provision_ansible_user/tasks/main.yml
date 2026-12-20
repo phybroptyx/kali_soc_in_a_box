@@ -1,0 +1,35 @@
+---
+- name: Obtain SSH Key for Ansible user
+  become: false
+  ansible.builtin.set_fact:
+    ansible_ssh_public_key: "{{ lookup('file', '/home/ansible/.ssh/ansible_proxmox.pub') }}"
+    ansible_ssh_private_key: "/home/ansible/.ssh/ansible_proxmox"
+  delegate_to: localhost
+
+- name: install sudo package
+  apt:
+    name: sudo
+    update_cache: yes
+    cache_valid_time: 3600
+    state: latest
+
+- name: Create Ansible user
+  user:
+    name: ansible
+    create_home: yes
+    groups: sudo
+    shell: '/bin/zsh'
+    append: yes
+
+- name: Add Ansible SSH key
+  authorized_key:
+    user: ansible
+    key: "{{ ansible_ssh_public_key }}"
+
+- name: Add Ansible user to sudoers
+  copy:
+    src: sudoer_ansible
+    dest: /etc/sudoers.d/ansible
+    owner: root
+    group: root
+    mode: 0440

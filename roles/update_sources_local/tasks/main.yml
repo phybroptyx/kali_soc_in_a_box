@@ -1,0 +1,9 @@
+---
+- name: Load global vars
+  include_vars:
+    file: vars/global.vars
+    
+- name: Update /etc/apt/sources.list to local repository
+  import_tasks: ../roles/common/tasks/set_soc_local_mirror.yml
+  vars:
+    host: "{{ ip }}"

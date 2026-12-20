@@ -1,0 +1,7 @@
+---
+- name: Power up {{ vm }}
+  shell: >
+    qm start {{ vm_id }}
+  delegate_to: 172.30.3.49
+  become: true
+  ignore_errors: true

@@ -1,0 +1,84 @@
+---
+- name: Create Docker volume for Portainer
+  ansible.builtin.shell: |
+    docker volume inspect portainer_data >/dev/null 2>&1 || docker volume create portainer_data
+  changed_when: false
+
+- name: Establish Portainer
+  ansible.builtin.shell: |
+    docker ps -a --format '{{ "{{.Names}}" }}' | grep -qw portainer || docker run -d \
+      -p 18000:18000 -p 9443:9443 \
+      --name portainer \
+      --restart=always \
+      -v /var/run/docker.sock:/var/run/docker.sock \
+      -v portainer_data:/data \
+      "{{ portainer_image }}"
+  register: run_result
+  changed_when: run_result.rc == 0
+
+- name: Wait for Portainer port
+  ansible.builtin.wait_for:
+    host: "{{ vm }}"
+    port: 9443
+    delay: 5
+    timeout: 120
+    state: started
+
+- name: Wait for Portainer API
+  ansible.builtin.shell: |
+    for i in {1..20}; do
+      curl -k --silent --output /dev/null --fail https://{{ vm_fqdn }}:9443/api/status && exit 0
+      sleep 5
+    done
+    echo "Portainer API did not become ready in time" >&2
+    exit 1
+  register: api_wait_result
+  changed_when: false
+  failed_when: api_wait_result.rc != 0
+
+- name: Initialize Portainer admin user
+  ansible.builtin.shell: |
+    curl -k -X POST https://{{ vm_fqdn }}:9443/api/users/admin/init -H "Content-Type: application/json" -d '{"Username": "admin", "Password": "{{ portainer_password }}"}'
+
+- name: Run Docker Registry container
+  shell: |
+    docker run -d \
+    -p 5000:5000 \
+    --name registry \
+    --restart=always \
+    "{{ docker_registry_image }}"
+
+- name: Enable Insecure Docker Registries
+  copy:
+    dest: /etc/docker/daemon.json
+    content: |
+      {
+          "insecure-registries" : [ "{{ vm_fqdn }}:5000"]
+      }
+  become: true
+
+- name: Restart Docker
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: restarted
+    enabled: yes
+  become: true
+  loop:
+    - docker
+
+- name: Create Portainer desktop shortcut for user 'kali'
+  ansible.builtin.copy:
+    dest: /home/kali/Desktop/Portainer.desktop
+    content: |
+      [Desktop Entry]
+      Version=1.0
+      Type=Link
+      Name=Portainer
+      Comment=Kali SOC Portainer Administration Console
+      Icon=user-bookmarks
+      URL=https://{{ vm_fqdn }}:9443
+    owner: kali
+    group: kali
+    mode: '0755'
+  delegate_to: "{{ ip }}"
+  become: true

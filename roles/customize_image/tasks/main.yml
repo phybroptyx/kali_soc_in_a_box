@@ -1,0 +1,57 @@
+---
+- name: Obtain SSH Key for Ansible user
+  become: false
+  ansible.builtin.set_fact:
+    ansible_ssh_public_key: "{{ lookup('file', '../generated_keys/ansible_kali.pub') }}"
+    ansible_ssh_private_key: "../generated_keys/ansible_kali"
+  delegate_to: localhost
+
+- name: Customize Kali Cloud Image - Create Ansible user
+  command: |
+    virt-customize -a {{ kali_image_path }} \
+      --run-command 'useradd -m -s /bin/bash ansible' \
+      --run-command 'usermod -aG sudo ansible' \
+      --run-command 'echo "ansible ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ansible' \
+      --run-command 'chmod 440 /etc/sudoers.d/ansible'
+  ignore_errors: true
+
+- name: Customize Kali Cloud Image - Set up Ansible user public key authentication
+  command: |
+    virt-customize -a {{ kali_image_path }} \
+      --run-command 'rm -rf /home/ansible/.ssh/'
+      --mkdir /home/ansible/.ssh \
+      --run-command 'echo {{ ansible_ssh_public_key }} > /home/ansible/.ssh/authorized_keys' \
+      --run-command 'chown -R ansible:ansible /home/ansible/.ssh' \
+      --run-command 'chmod 700 /home/ansible/.ssh' \
+      --run-command 'chmod 600 /home/ansible/.ssh/authorized_keys' \
+  ignore_errors: false
+
+- name: Customize Kali Cloud Image - Update Grub
+  command: >
+    virt-customize -a {{ kali_image_path }} \
+    --run-command "update-grub" \
+    --run-command "cp -vrb /etc/skel/. ~/" \
+    --run-command "sed -i 's/^#\s*PubkeyAuthentication/PubkeyAuthentication/' /etc/ssh/sshd_config" \
+    --run-command "sed -i 's/^#\s*AuthorizedKeysFile/AuthorizedKeysFile/' /etc/ssh/sshd_config"
+  environment:
+    LIBGUESTFS_BACKEND: direct
+
+- name: Customize Kali Cloud Image - Install additional packages
+  command: >
+    virt-customize -a {{ kali_image_path }} \
+    --install cloud-init,qemu-guest-agent,xrdp,resolvconf
+  environment:
+    LIBGUESTFS_BACKEND: direct
+
+- name: Customize Kali Cloud Image - Clean up unused packages
+  command: >
+    virt-customize -a {{ kali_image_path }} --run-command "apt autoremove -y"
+  environment:
+    LIBGUESTFS_BACKEND: direct
+
+- name: Customize Kali Cloud Image - Enable Services for Autostart
+  command: >
+    virt-customize -a {{ kali_image_path }} \
+    --run-command "systemctl enable ssh.service xrdp.service cloud-init-main.service"
+  environment:
+    LIBGUESTFS_BACKEND: direct

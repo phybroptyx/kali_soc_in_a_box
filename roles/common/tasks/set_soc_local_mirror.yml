@@ -1,0 +1,7 @@
+---
+- name: Update /etc/apt/sources.list
+  ansible.builtin.shell: |
+    sed -i.bak 's|deb http://http\.kali\.org|deb [trusted=yes] http://kali-amethyst.kali.purple|' /etc/apt/sources.list
+  args:
+    executable: /bin/bash
+  delegate_to: "{{ host }}"

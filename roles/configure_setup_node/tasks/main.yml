@@ -1,0 +1,93 @@
+---
+- name: Wait for SSH on {{ vm }}
+  import_tasks: ../roles/common/tasks/wait_for_ssh.yml
+
+- name: Wait for {{ vm }} to settle down before continuing
+  pause:
+    seconds: 10
+
+- name: (TEMPORARY TASK) Obtain SSH Key for Ansible user
+  become: false
+  ansible.builtin.set_fact:
+    ansible_ssh_public_key: "{{ lookup('file', '../generated_keys/ansible_kali.pub') }}"
+    ansible_ssh_private_key: "../generated_keys/ansible_kali"
+
+- name: Remove setup host from known_hosts
+  ansible.builtin.known_hosts:
+    name: "10.10.10.40"
+    state: absent
+  run_once: true
+  become: false
+
+- name: Add setup host to known_hosts securely
+  ansible.builtin.known_hosts:
+    name: "10.10.10.40"
+    key: "{{ lookup('pipe', 'ssh-keyscan 10.10.10.40 2>/dev/null')  }}"
+  run_once: true
+  become: false
+
+- name: Ensure Kali user desktop directory exists
+  file:
+    path: "/home/kali/Desktop"
+    state: directory
+    mode: '0755'
+  delegate_to: 10.10.10.40
+  run_once: true
+  become: true
+
+- name: Copy firewall config file to setup host (kali-setup) from controller
+  ansible.builtin.command: >
+    scp -i {{ ansible_ssh_private_key }} ../roles/byzantium/files/byzantium-settings.xml
+        {{ hostvars['10.10.10.40'].ansible_user }}@10.10.10.40:/home/ansible/
+  become: false
+
+- name: Change ownership of firewall config file on kali-setup
+  ansible.builtin.shell:
+    cmd: |
+      sudo mv /home/ansible/byzantium-settings.xml /home/kali/Desktop/byzantium-settings.xml
+      sudo chown kali:kali /home/kali/Desktop/byzantium-settings.xml
+  delegate_to: 10.10.10.40
+  run_once: true
+  become: true
+
+- name: Set up DNS resolver configuration on kali-setup
+  import_tasks: ../roles/common/tasks/set_dns_resolver.yml
+  vars:
+    host: 10.10.10.40
+    vm_name: kali-setup
+    domain: kali.purple
+    dns_ip: 10.10.10.1
+
+- name: Create PROTECT (IP) desktop shortcut for user 'kali'
+  ansible.builtin.copy:
+    dest: /home/kali/Desktop/PROTECT.desktop
+    content: |
+      [Desktop Entry]
+      Version=1.0
+      Type=Link
+      Name=PROTECT-Setup
+      Comment=Kali SOC OPNsense Firewall Setup Portal
+      Icon=user-bookmarks
+      URL=https://10.10.10.1/ui/core/firmware#status
+    owner: kali
+    group: kali
+    mode: '0755'
+  delegate_to: 10.10.10.40
+  become: true
+
+- name: Create PROTECT (byzantium.kali.purple) desktop shortcut for user 'kali'
+  ansible.builtin.copy:
+    dest: /home/kali/Desktop/Byzantium.desktop
+    content: |
+      [Desktop Entry]
+      Version=1.0
+      Type=Link
+      Name=PROTECT
+      Comment=Kali SOC OPNsense Firewall Portal
+      Icon=user-bookmarks
+      URL=https://byzantium.kali.purple:8443
+    owner: kali
+    group: kali
+    mode: '0755'
+  delegate_to: 10.10.10.40
+  become: true

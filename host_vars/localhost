@@ -1,0 +1,15 @@
+# host_vars/localhost
+
+ansible_user: ansible
+ssh_key_dir: "../generated_keys"
+ssh_key_name: "ansible_kali"
+ansible_ssh_private_key_file: "../generated_keys/ansible_kali.pub"
+
+# ssh_hosts:
+#   - { ip: 10.10.10.40 }
+#   - { ip: 192.168.253.5 }
+#   - { ip: 192.168.253.7 }
+#   - { ip: 192.168.253.5 }
+#   - { ip: 192.168.200.20 }
+#   - { ip: 192.168.200.25 }
+#   - { ip: 10.20.30.40 }

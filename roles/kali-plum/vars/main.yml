@@ -1,0 +1,96 @@
+---
+vm: kali-plum
+vm_fqdn: "{{ vm }}.kali.purple"
+vm_id: 202
+ip: 192.168.200.20
+docker_gpg_key_path: /etc/apt/keyrings/docker.gpg
+docker_repo: "deb [arch={{ docker_architecture }} signed-by={{ docker_gpg_key_path }}] https://download.docker.com/linux/debian {{ docker_codename }} stable"
+portainer_image: portainer/portainer-ce:2.30.0-alpine
+portainer_password: P@ssw0rd303P@ssw0rd303
+docker_registry_image: registry:3.0.0
+prereq_packages:
+  - name: ca-certificates 
+  - name: curl
+  - name: gnupg
+  - name: lsb-release
+  - name: jq
+old_packages:
+  - name: docker.io
+  - name: docker-doc
+  - name: docker-compose
+  - name: podman-docker
+  - name: containerd
+  - name: runc
+docker_images:
+  - image: portainer/agent:2.30.1-alpine
+  - image: quay.io/keycloak/keycloak
+  - image: gitlab/gitlab-ce:18.0.0-ce.0
+  - image: docker.elastic.co/package-registry/distribution:9.0.1
+  - image: docker.elastic.co/kibana/kibana:9.0.1
+  - image: docker.elastic.co/elastic-agent/elastic-agent:9.0.1
+  - image: docker.elastic.co/elasticsearch/elasticsearch:9.0.1
+  - image: docker.elastic.co/elastic-maps-service/elastic-maps-server:9.0.1
+  - image: elastic-artifact-registry:9.0.1
+  - image: mattermost/mattermost-team-edition:10.6
+  - image: redmine:6.0.5-bookworm
+  - image: atlassian/confluence:9.2.2-ubi9
+  - image: nextcloud/all-in-one:20250325_084656
+  - image: opencti/platform:6.5.10
+  - image: splunk/splunk:9.4
+  - image: registry.community.greenbone.net/community/vulnerability-tests
+  - image: registry.community.greenbone.net/community/notus-data
+  - image: registry.community.greenbone.net/community/scap-data
+  - image: registry.community.greenbone.net/community/cert-bund-data
+  - image: registry.community.greenbone.net/community/dfn-cert-data
+  - image: registry.community.greenbone.net/community/data-objects
+  - image: registry.community.greenbone.net/community/report-formats
+  - image: registry.community.greenbone.net/community/gpg-data
+  - image: registry.community.greenbone.net/community/redis-server
+  - image: registry.community.greenbone.net/community/pg-gvm:stable
+  - image: registry.community.greenbone.net/community/gvmd:stable
+  - image: registry.community.greenbone.net/community/gsa:stable
+  - image: registry.community.greenbone.net/community/openvas-scanner:stable
+  - image: registry.community.greenbone.net/community/gvm-tools
+  - image: ghcr.io/idaholab/malcolm/file-monitor:25.05.0
+  - image: ghcr.io/idaholab/malcolm/suricata:25.05.0
+  - image: ghcr.io/idaholab/malcolm/pcap-monitor:25.05.0
+  - image: ghcr.io/idaholab/malcolm/arkime:25.05.0
+  - image: ghcr.io/idaholab/malcolm/file-upload:25.05.0
+  - image: ghcr.io/idaholab/malcolm/dashboards-helper:25.05.0
+  - image: ghcr.io/idaholab/malcolm/filebeat-oss:25.05.0
+  - image: ghcr.io/idaholab/malcolm/zeek:25.05.0
+  - image: ghcr.io/idaholab/malcolm/redis:25.05.0
+  - image: ghcr.io/idaholab/malcolm/freq:25.05.0
+  - image: ghcr.io/idaholab/malcolm/netbox:25.05.0
+  - image: ghcr.io/idaholab/malcolm/api:25.05.0
+  - image: ghcr.io/idaholab/malcolm/htadmin:25.05.0
+  - image: ghcr.io/idaholab/malcolm/nginx-proxy:25.05.0
+  - image: ghcr.io/idaholab/malcolm/logstash-oss:25.05.0
+  - image: ghcr.io/idaholab/malcolm/postgresql:25.05.0
+  - image: ghcr.io/idaholab/malcolm/dashboards:25.05.0
+  - image: ghcr.io/idaholab/malcolm/pcap-capture:25.05.0
+  - image: ghcr.io/idaholab/malcolm/opensearch:25.05.0
+  - image: ghcr.io/idaholab/malcolm/keycloak:25.05.0
+  - image: demisto/cyberchef:1.0.0.118049
+  - image: mitre/caldera:2.5.1
+  - image: attackiq/gitlab-image:latest
+  - image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+  - image: thehiveproject/thehive:3.5.1-1
+  - image: remnux/remnux-distro:focal 
+
+# GitLab Vars
+stack_name: soc_gitlab
+interface: eth0
+subnet: 192.168.200.0/24
+gateway: 192.168.200.1
+ip_range: 192.168.200.0/24
+network_name: Support
+macvlan_parent: eth0
+gitlab_ip: 192.168.200.15
+portainer_url: "https://kali-plum.kali.purple:9443"
+portainer_username: "admin"
+
+gitlab_user: "socadmin"
+gitlab_password: "P@ssw0rd303P@ssw0rd303"
+gitlab_email: "socadmin@kali.purple"
+gitlab_name: "SOC Administrator"

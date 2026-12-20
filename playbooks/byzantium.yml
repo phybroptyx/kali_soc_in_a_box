@@ -1,0 +1,15 @@
+---
+- name: Set up PROTECT Node
+  hosts: node_1
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+
+    - name: Power up PROTECT Node
+      shell: >
+        qm start 101
+
+  roles:
+
+    - role: ../roles/byzantium

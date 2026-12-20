@@ -1,0 +1,15 @@
+---
+- name: Perform upgrade on all installed Linux packages
+  ansible.builtin.apt:
+    update_cache: yes
+    upgrade: dist
+    force_apt_get: yes
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  vars:
+    ansible_apt_install_force: yes
+  become: true
+
+- name: Remove dependencies that are no longer required
+  ansible.builtin.apt:
+    autoremove: yes

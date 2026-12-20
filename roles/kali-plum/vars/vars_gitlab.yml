@@ -1,0 +1,11 @@
+---
+interface: eth0
+subnet: 192.168.200.0/24
+gateway: 192.168.200.1
+ip_range: 192.168.200.0/24
+network_name: Support
+macvlan_parent: eth0
+gitlab_ip: 192.168.200.15
+portainer_url: "https://kali-plum.kali.purple:9443"
+portainer_username: "admin"
+portainer_password: "P@ssw0rd303P@ssw0rd303"

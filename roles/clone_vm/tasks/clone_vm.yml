@@ -1,0 +1,25 @@
+---
+- name: Clone VM from template ({{ vm_item.value.name }})
+  shell: |
+    qm clone 1002 {{ vm_item.value.id }} --name {{ vm_item.value.name }} --full false --target cdx-pve-01
+  ignore_errors: true
+
+- name: Set VM parameters
+  shell: |
+    qm set {{ vm_item.value.id }} \
+      --memory {{ vm_item.value.memory }} \
+      --cores {{ vm_item.value.cores }} \
+      --sockets {{ vm_item.value.sockets }} \
+      --net0 virtio,bridge={{ vm_item.value.bridge }},tag={{ vm_item.value.net }} \
+      --ipconfig0 ip={{ vm_item.value.ip }}/24,gw={{ vm_item.value.ipv4_gateway }} \
+      --nameserver {{ vm_item.value.dns_server }} \
+      --searchdomain {{ vm_item.value.domain }} \
+      --tags "{{ vm_item.value.tags | join(',') }}"
+  ignore_errors: true
+
+- name: Resize disk for {{ vm_item.value.name }}
+  shell: |
+    qm resize {{ vm_item.value.id }} scsi0 {{ vm_item.value.disk }}
+  args:
+    executable: /bin/bash
+  ignore_errors: true

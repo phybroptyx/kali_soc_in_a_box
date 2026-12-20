@@ -1,0 +1,11 @@
+---
+- name: Restart {{ vm }}
+  shell: >
+    qm reboot {{ vm_id }} \
+    --timeout 300
+  delegate_to: 172.30.3.49
+  become: true
+  ignore_errors: true
+
+- name: Wait for SSH ({{ vm }})
+  import_tasks: ../roles/common/tasks/wait_for_ssh.yml

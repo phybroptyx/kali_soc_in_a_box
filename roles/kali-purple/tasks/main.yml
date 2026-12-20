@@ -1,0 +1,15 @@
+---
+- name: Set up Elasticsearch
+  import_tasks: elasticsearch.yml
+
+- name: Set up Kibana
+  import_tasks: kibana.yml
+
+# - name: Set up Fleet
+#   import_tasks: fleet.yml
+
+# - name: Set up Metricbeat
+#   import_tasks: metricbeat.yml
+
+# - name: Set up Filebeat
+#   import_tasks: filebeat.yml

@@ -1,0 +1,10 @@
+---
+# vars file for kali-purple
+domain: kali.purple
+detect_node: kali-purple
+repository_node: kali-amethyst
+repository: "{{ repository_node }}.{{ domain }}"
+detect: "{{ detect_node }}.{{ domain }}"
+elastic_password: P@ssw0rd
+elastic_stack_ca_password: P@ssw0rd
+elastic_version: 9.0.1

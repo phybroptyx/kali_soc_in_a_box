@@ -1,0 +1,330 @@
+# 1 - Build: Ansible Control Node (kali-phoenix)
+
+On this page, we will build the build/configuration engine of this environment:  the Ansible Control Node (ACN), named kali-phoenix.  When complete, this node contain the logic that will deploy the rest of the SOC environment.
+
+**NOTE:  Any passwords identified in these instructions are suggestions for a lab environment.  Choose passwords that conform to your own security requirements.**
+
+<details>
+<summary><h2>Proxmox Ansible User Setup</h2></summary>
+
+1. **In the Proxmox web interface, under datacenter, select Users, and click Add.**
+
+![](kali-phoenix/_images/proxmox-ansible-user-setup/1-new-user.png)
+
+2. **For User name, enter 'ansible'.  Add "Kali SOC Ansible Account" in the Comment field, then click Add.**
+
+![](kali-phoenix/_images/proxmox-ansible-user-setup/2-ansible-user.png)
+
+3. **Above "Users", click "Permissions", then click Add --> User permission.**
+
+**(a)  For Path, select the root folder ("/")**
+
+**(b)  For User, select the Ansible user created in step 2 (ansible@pam).**
+
+**(c)  For Role, select Administrator, then click Add.**
+
+![](kali-phoenix/_images/proxmox-ansible-user-setup/3-user-permissions.png)
+
+4. **Below "Users", select "API Tokens", and click Add.**
+
+**(a)  For User, the Ansible user (ansible@pam).**
+
+**(b)  For Token ID, enter "ansible-token".**
+
+**(c)  Ensure "Privilege Separation" is unchecked.**
+
+**(d)  For this lab environment, you can leave "Expire" blank.**
+
+**(e)  Enter "Kali SOC Ansible Account API Token" in the Comment field, then click Add.**
+
+![](kali-phoenix/_images/proxmox-ansible-user-setup/4-api-token.png)
+
+**Take note of the information presented, specifically the token secret.  You will need this later, and it WILL NOT be available after this screen.**
+
+![](kali-phoenix/_images/proxmox-ansible-user-setup/ansible-user-token.png)
+
+</details>
+<details>
+<summary><h2>Ansible Control Node (ACN) Creation</h2></summary>
+
+1. **In the Proxmox web interface, under the Storage folder, select your local ISO storage volume ("local" by default), then select "CT Templates".  Click the "Templates" button in the center of the screen.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/1-ct-templates.png)
+
+2. **In the "Templates" list, search "Debian", and highlight the "debian-13-standard", then click "Download."  When the output pane shows "TASK OK," close that window.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/2-download.png)
+![](kali-phoenix/_images/ansible-control-node-setup/2-task-ok.png)
+
+3. **In the upper-right portion of the screen, select "Create CT."**
+
+![](kali-phoenix/_images/ansible-control-node-setup/3-create-container.png)
+
+4. **In the "Create: LXC Container" dialog window, configure the following:**
+
+**(a)  On the General tab, set CT ID to 1001, Hostname to "kali-soc-phoenix", and Password to "P@ssw0rd".**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4a-lxc-general-tab.png)
+
+**(b)  On the Template tab, set the Template field to the Debian 13 image you downloaded in step 2.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4b-lxc-template-tab.png)
+
+**(c)  On the Disks tab, accept default settings.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4c-lxc-disks-tab.png)
+
+**(d)  On the CPU tab, select 2 cores.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4d-lxc-cpu-tab.png)
+
+**(e)  On the Memory tab, select 1024 MB each for memory and swap.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4e-lxc-memory-tab)
+
+**(f)  On the Network tab, ensure IPv4 is set to "Static" and set an IPv4 address (CIDR notation, e.g. 10.10.100.35/24) and Gateway (IP only).  Ensure that this IP can reach your Proxmox server and the Internet.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4f-lxc-networktab)
+
+**(g)  On the DNS tab, accept the default settings.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4g-lxc-dns-tab.png)
+
+**(h)  On the Confirm tab, review the settings, ensure that "Start after created" is checked, and click "Finish."**
+
+![](kali-phoenix/_images/ansible-control-node-setup/4h-lxc-confirm-tab.png)
+
+5. **In the Task viewer window, when "TASK OK" appears, you can close the window.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/5-lxc-creation.png)
+
+6. **At this point, a new folder appears named "LXC Container", with kali-phoenix within.  Select the new container in the left pane, and you can see its resources.**
+
+![](kali-phoenix/_images/ansible-control-node-setup/6-kali-phoenix-lxc-container.png)
+
+</details>
+<details>
+<summary><h2>Setup Script and Playbooks</h2></summary>
+
+1. **Select the console option for kali-phoenix.  In the console, log in as root with the password P@ssw0rd.**
+
+![](kali-phoenix/_images/setup-script-and-playbooks/7-kali-phoenix-login.png)
+
+2. **In the console, enter the following command to create and edit setup.sh:**
+
+        nano setup.sh
+
+3. **Paste the following into the console (replace IP_ADDRESS with the IP address(s) of your Proxmox node in the inventory generation section below; duplicate the line for more Proxmox servers):**
+
+        # Create Ansible User
+
+        adduser ansible
+        usermod -aG sudo ansible
+
+        # Generate SSH Key Pair
+
+        sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication yes/g' /etc/ssh/sshd_config
+        sed -i 's/#AuthorizedKeysFile/AuthorizedKeysFile/g' /etc/ssh/sshd_config
+        systemctl restart sshd
+
+        # Update Operating System
+
+        apt update; apt upgrade -y; apt autoremove -y
+
+        # Install Prerequisite Packages and Ansible
+
+        apt install ansible sshpass git tree -y
+
+        # Set up Ansible environment
+
+        mkdir -p /home/ansible/Ansible/files; cd /home/ansible/Ansible
+        echo "ansible ALL=(ALL) NOPASSWD: ALL" > /home/ansible/Ansible/files/sudoer_ansible
+        ansible-galaxy collection install community.general --upgrade
+
+        # Generate Ansible Inventory
+        
+        echo [pve] > /home/ansible/Ansible/inventory.yml
+        echo IP_ADDRESS >> /home/ansible/Ansible/inventory.yml
+
+        # Generate Ansible Configuration File
+
+        echo [defaults] >> /home/ansible/Ansible/ansible.cfg
+        echo interpreter_python=auto_silent >> /home/ansible/Ansible/ansible.cfg
+        echo host_key_checking=False >> /home/ansible/Ansible/ansible.cfg
+        
+        mv *.yml /home/ansible/Ansible/
+        chown -R ansible:ansible /home/ansible/Ansible
+
+4. **Press Ctrl + X, Y, then ENTER to save and exit the Nano editor.**
+
+5. **Change the permission of the setup.sh script using the following command:**
+
+        chmod +x ./setup.sh
+
+6. **Enter the following command to create and edit pve_install_proxmoxer.yml file:**
+
+        nano pve_install_proxmoxer.yml
+
+7. **Paste the following into the console:**
+
+        ---
+        - name: Install Proxmoxer Python module on Proxmox host(s)
+          hosts: pve
+          become: true
+
+          tasks:
+
+            - name: Update Repository Cache
+              apt:
+                name: sudo
+                update_cache: yes
+                cache_valid_time: 3600
+
+            - name: Install Proxmoxer
+              apt:
+                name:
+                - python3-proxmoxer
+                state: latest
+
+8. **Press Ctrl + X, Y, then ENTER to save and exit the Nano editor.**
+
+9. **Enter the following command to create and edit proxmox_onboard.yml file:**
+
+        nano proxmox_onboard.yml
+
+10. **Paste the following into the console:**
+
+        ---
+        - name: Provision Proxmox Node
+          hosts: pve
+          become: true
+
+          tasks:
+
+          - name: Install sudo package
+            apt:
+              name: sudo
+              update_cache: yes
+              cache_valid_time: 3600
+              state: latest
+
+          - name: Install Open vSwitch package
+            apt:
+              name: openvswitch-switch
+              update_cache: yes
+              cache_valid_time: 3600
+              state: latest
+
+          - name: Create Ansible user
+            user:
+              name: ansible
+              create_home: yes
+              groups: sudo
+              shell: '/bin/bash'
+              append: yes
+
+          - name: Add Ansible SSH key
+            authorized_key:
+              user: ansible
+              key: "ANSIBLE_SSH_KEY"
+
+          - name: Add Ansible user to sudoers
+            copy:
+              src: sudoer_ansible
+              dest: /etc/sudoers.d/ansible
+              owner: root
+              group: root
+              mode: 0440
+
+11. **Press Ctrl + X, Y, then ENTER to save and exit the Nano editor.**
+
+12. **Execute the setup script by issuing the command:**
+
+        ./setup.sh
+
+**(a)  Use 'P@ssw0rd' for the 'ansible' user account password.**
+
+**(b)  For Full Name, use "Kali SOC Ansible Account".**
+
+**(c)  For other questions, accept default/blank answers.**
+
+**(d)  Press 'Y' to confirm.**
+
+![](kali-phoenix/_images/setup-script-and-playbooks/12-setup.sh.png)
+
+13. **The script will continue, updating the Linux distribution, removing unused packages, and setting up Ansible.  When complete, you can check your Ansible version using the command (optional):**
+
+        ansible --version
+
+14. **When the script is complete, log off the root user.  If you wish, take a snapshot of the container when all installation has completed.**
+
+![](kali-phoenix/_images/setup-script-and-playbooks/14-lxc-snapshot.png)
+
+</details>
+<details>
+<summary><h2>Proxmox Onboarding</h2></summary>
+
+1. **Log into kali-phoenix as Ansible User (ansible).**
+
+2. **Change directory to the ~/Ansible folder.**
+
+3. **Generate SSH key pair:**
+
+        ssh-keygen -t ed25519 -f ~/.ssh/ansible_proxmox -N ""
+
+![](kali-phoenix/_images/proxmox-onboarding/3-ssh-key.png)
+
+4. **Issue the following command to insert the newly generated SSH key into the Proxmox Onboarding playbook:**
+
+        sed -i "s|ANSIBLE_SSH_KEY|$(<~/.ssh/ansible_proxmox.pub)|g" ~/Ansible/proxmox_onboard.yml
+
+5. **Execute proxmox_onboard.yml playbook as the Proxmox root account (enter Proxmox root password when prompted):**
+
+        ansible-playbook proxmox_onboard.yml -i inventory.yml -u root -k
+
+![](kali-phoenix/_images/proxmox-onboarding/5-onboard-playbook.png)
+
+6. **Execute pve_install_proxmoxer.yml playbook as Proxmox ansible user:**
+
+        ansible-playbook pve_install_proxmoxer.yml -i inventory.yml -u ansible --private-key ~/.ssh/ansible_proxmox
+
+![](kali-phoenix/_images/proxmox-onboarding/6-proxmoxer-playbook.png)
+
+</details>
+<details>
+<summary><h2>Proxmox Networking</h2></summary>
+
+1. **In the Proxmox interface, under the Nodes folder, select your node, then select "Network".  Take note of the interface that has an IP address assigned (most likely the Linux bridge vmbr0).  This interface will provide connected virtual machines and containers access to the Internet by default.**
+
+![](kali-phoenix/_images/proxmox-networking/1-default-bridge.png)
+
+2. **Create a new OVS Bridge (e.g. vmbr1).  Give it a comment, such as "Kali SOC Bridge".  Do not configure any IP information here.  Ensure Autostart is selected.  Click "Create".**
+
+![](kali-phoenix/_images/proxmox-networking/2-kali-soc-ovs-bridge.png)
+
+3. **Create a new OVS IntPort named "vlan253".  Ensure the OVS Bridge from step 4 is set in the "OVS Bridge" field.  VLAN tag should be 253.  Enter "SOC Operations Network" in the "Comment" field.  Click "Create."**
+
+![](kali-phoenix/_images/proxmox-networking/3-ovs-lan-soc-operations.png)
+
+4. **Repeat step 5 for the following networks:**
+
+**(a)  SOC Support Network (vlan200)**
+
+**(b)  SOC Development/Testing Network (vlan110)**
+
+**(c)  SOC Analysis Network (vlan10)**
+
+**(d)  SOC DMZ Network (vlan30)**
+
+**(e)  Management (vlan100)**
+
+5. **Review the new network layout and click "Apply Configuration" to create the VLANs.**
+
+![](kali-phoenix/_images/proxmox-networking/5-soc-networks.png)
+
+</details>
+
+---
+<div align="center">
+| [Previous Section: 8 - Kali Purple](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/_documentation/8%20-%20Kali%20Purple.md) | [Table of Contents](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/README.md) | [Next Section: 10 - Configure: IDENTIFY Node](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/_documentation/10%20-%20Configure%20IDENTIFY%20Node.md) |
+</div>

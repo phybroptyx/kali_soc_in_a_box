@@ -1,0 +1,30 @@
+---
+- name: Create base VM (without disk)
+  shell: >
+    qm create 1002
+    --name base-kali-template
+    --memory 1024
+    --cores 1
+    --cpu host
+    --agent enabled=1
+    --net0 virtio,bridge=vmbr0
+
+- name: Import the Kali disk to template
+  shell: >
+    qm importdisk 1002 /mnt/pve/QNAP/template/iso/kali-linux-qemu-amd64.qcow2 PERC --format qcow2
+
+- name: Attach the imported disk as scsi0, set boot order, add Cloud-Init drive, and configure DHCP
+  shell: >
+    qm set 1002 \
+    --scsihw virtio-scsi-pci \
+    --scsi0 PERC:vm-1002-disk-0 \
+    --boot order=scsi0 \
+    --bootdisk scsi0 \
+    --ipconfig0 ip=dhcp \
+    --ide2 PERC:cloudinit \
+    --cipassword kali \
+    --ciupgrade 0
+
+- name: Convert VM to template
+  shell: >
+    qm template 1002

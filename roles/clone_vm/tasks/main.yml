@@ -1,0 +1,40 @@
+---
+# - name: Load global vars
+#   include_vars:
+#     file: vars/global.vars
+
+- name: Filter node configurations based on selected SOC nodes
+  set_fact:
+    selected_vm_defs: >-
+      {{
+        vm_definitions | dict2items
+        | selectattr('key', 'in', hostvars['localhost']['soc_nodes'])
+        | items2dict
+      }}
+
+- name: Deploy Virtual Machines
+  block:
+
+    - name: Create PROTECT Node
+      shell: >
+        qm create 101 \
+        --name byzantium \
+        --memory 16384 \
+        --sockets 2 \
+        --cores 4 \
+        --net0 virtio,bridge=vmbr303 \
+        --net1 virtio,bridge=vmbr0,tag=130 \
+        --ide2 QNAP:iso/OPNsense-25.1-dvd-amd64.iso,media=cdrom \
+        --boot order=ide2 \
+        --agent enabled=1 \
+        --scsihw virtio-scsi-pci \
+        --scsi0 PERC:128 \
+        --ostype l26 \
+        --tags protect
+      ignore_errors: true
+
+    - name: Clone selected VMs from template
+      include_tasks: clone_vm.yml
+      loop: "{{ selected_vm_defs | dict2items | rejectattr('key', 'equalto', 'byzantium') | list }}"
+      loop_control:
+        loop_var: vm_item

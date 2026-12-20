@@ -1,0 +1,27 @@
+---
+# - name: Ensure ISO directory exists
+#   file:
+#     path: "/mnt/pve/QNAP/template/iso"
+#     state: directory
+#     mode: '0755'
+
+# - name: Download Kali Linux cloud image with progress bar
+#   shell: |
+#     curl -L --progress-bar "https://cdimage.kali.org/kali-2025.1a/kali-linux-2025.1a-qemu-amd64.7z" -o "/mnt/pve/QNAP/template/iso/kali-linux-2025.1a-qemu-amd64.7z"
+#   args:
+#     creates: "/mnt/pve/QNAP/template/iso/kali-linux-2025.1a-qemu-amd64.7z"
+
+- name: Extract the Kali Linux image archive
+  shell: |
+    7z x "kali-linux-2025.1c-qemu-amd64.7z" && mv kali-linux-2025.1c-qemu-amd64.qcow2 kali-linux-qemu-amd64.qcow2
+  args:
+    chdir: "/mnt/pve/QNAP/template/iso"
+    creates: "/mnt/pve/QNAP/template/iso/kali-linux-qemu-amd64.qcow2"
+
+- name: Extract the OPNsense image archive
+  command: "bunzip2 /mnt/pve/QNAP/template/iso/OPNsense-25.1-dvd-amd64.iso.bz2"
+  args:
+    creates: "/mnt/pve/QNAP/template/iso/OPNsense-25.1-dvd-amd64.iso"
+  environment:
+    compressed_file: "/mnt/pve/QNAP/template/iso/OPNsense-25.1-dvd-amd64.iso.bz2"
+    decompressed_file: "/mnt/pve/QNAP/template/iso/OPNsense-25.1-dvd-amd64.iso"

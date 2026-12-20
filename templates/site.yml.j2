@@ -1,0 +1,15 @@
+---
+- hosts: all
+  roles:
+    - common
+    - create_template
+    - clone_vm
+    - generate_ssh_keys
+    - download_image
+    - extract_image
+    - customize_image
+    - tag_vms
+    - start_vm
+    - stop_vm
+    - set_up_protect
+    - set_up_deb_mirror

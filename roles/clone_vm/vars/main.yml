@@ -1,0 +1,138 @@
+---
+clones:
+
+# # 1000 series - Management
+
+#   - { name: kali-setup, vm_id: 1003, domain: kali.purple, dns_server: 10.10.10.1, ip: 10.10.10.40/24, ipv4_gateway: 10.10.10.1, bridge: vmbr303, net: 100, cores: 2, sockets: 2, memory: 20480, disk_size: 2048G, tags: [management] }
+
+# # 100 series - Boundary
+
+# # 200 series - Support
+
+#   - { name: kali-amethyst, vm_id: 201, domain: kali.purple, dns_server: 192.168.200.1, ip: 192.168.200.25/24, ipv4_gateway: 192.168.200.1, bridge: vmbr303, net: 200, cores: 4, sockets: 2, memory: 16384, disk_size: 512G, tags: [repository, support] }
+#   - { name: kali-plum, vm_id: 202, domain: kali.purple, dns_server: 192.168.200.1, ip: 192.168.200.20/24, ipv4_gateway: 192.168.200.1, bridge: vmbr303, net: 200, cores: 2, sockets: 2, memory: 4096, disk_size: 256G, tags: [repository, support] }
+#   - { name: kali-indigo, vm_id: 203, domain: kali.purple, dns_server: 192.168.200.1, ip: 192.168.200.10/24, ipv4_gateway: 192.168.200.1, bridge: vmbr303, net: 200, cores: 4, sockets: 2, memory: 16384, disk_size: 512G, tags: [repository, support] }
+
+# # 300 series - Operations
+
+#   - { name: kali-purple, vm_id: 301, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.5/24, ipv4_gateway: 192.168.253.1, bridge: vmbr303, net: 253, cores: 2, sockets: 2, memory: 20480, disk_size: 2048G, tags: [detect, operations] }
+#   - { name: kali-violet, vm_id: 302, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.7/24, ipv4_gateway: 192.168.253.1, bridge: vmbr303, net: 253, cores: 2, sockets: 2, memory: 8192, disk_size: 128G, tags: [identify, operations] }
+#   - { name: kali-eminence, vm_id: 303, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.3/24, ipv4_gateway: 192.168.253.1, bridge: vmbr303, net: 253, cores: 3, sockets: 2, memory: 16384, disk_size: 512G, tags: [respond, operations] }
+
+# # 400 series - DMZ
+
+#   - { name: kali-royal, vm_id: 401, domain: kali.purple, dns_server: 10.20.30.1, ip: 10.20.30.40/24, ipv4_gateway: 10.20.30.1, bridge: vmbr303, net: 30, cores: 2, sockets: 2, memory: 4096, disk_size: 512G, tags: [respond, dmz] }
+
+vm_definitions:
+  kali-setup:
+    id: 1003
+    name: kali-setup
+    cores: 2
+    memory: 20480
+    disk: 2048G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 10.10.10.1
+    ip: 10.10.10.40
+    ipv4_gateway: 10.10.10.1
+    bridge: vmbr303
+    net: 100
+    tags: [management]
+  kali-plum:
+    id: 202
+    name: kali-plum
+    cores: 2
+    memory: 4096
+    disk: 256G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.200.1
+    ip: 192.168.200.20
+    ipv4_gateway: 192.168.200.1
+    bridge: vmbr303
+    net: 200
+    tags: [repository, support]
+  kali-amethyst:
+    id: 201
+    name: kali-amethyst
+    cores: 4
+    memory: 4096
+    disk: 512G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.200.1
+    ip: 192.168.200.25
+    ipv4_gateway: 192.168.200.1
+    bridge: vmbr303
+    net: 200
+    tags: [repository, support]
+  kali-indigo:
+    id: 203
+    name: kali-indigo
+    cores: 4
+    memory: 16384
+    disk: 512G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.200.1
+    ip: 192.168.200.10
+    ipv4_gateway: 192.168.200.1
+    bridge: vmbr303
+    net: 200
+    tags: [repository, support]
+  kali-violet:
+    id: 302
+    name: kali-violet
+    cores: 2
+    memory: 8192
+    disk: 128G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.253.1
+    ip: 192.168.253.7
+    ipv4_gateway: 192.168.253.1
+    bridge: vmbr303
+    net: 253
+    tags: [identify, operations]
+  kali-purple:
+    id: 301
+    name: kali-purple
+    cores: 2
+    memory: 20480
+    disk: 2048G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.253.1
+    ip: 192.168.253.5
+    ipv4_gateway: 192.168.253.1
+    bridge: vmbr303
+    net: 253
+    tags: [detect, operations]
+  kali-eminence:
+    id: 303
+    name: kali-eminence
+    cores: 3
+    memory: 16384
+    disk: 512G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 192.168.253.1
+    ip: 192.168.253.3
+    ipv4_gateway: 192.168.253.1
+    bridge: vmbr303
+    net: 253
+    tags: [respond, operations]
+  kali-royal:
+    id: 401
+    name: kali-royal
+    cores: 2
+    memory: 4096
+    disk: 512G
+    sockets: 2
+    domain: kali.purple
+    dns_server: 10.20.30.1
+    ip: 10.20.30.40
+    ipv4_gateway: 10.20.30.1
+    bridge: vmbr303
+    net: 30
+    tags: [respond, dmz]

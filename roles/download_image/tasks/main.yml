@@ -1,0 +1,13 @@
+---
+- name: Ensure ISO directory exists
+  file:
+    path: "/mnt/pve/QNAP/template/iso"
+    state: directory
+    mode: '0755'
+
+- name: Download images
+  shell: |
+    curl -L "{{ item.url }}" -o "/mnt/pve/QNAP/template/iso/{{ item.file }}"
+  args:
+    creates: "/mnt/pve/QNAP/template/iso/{{ item.file }}"
+  loop: "{{ images }}"

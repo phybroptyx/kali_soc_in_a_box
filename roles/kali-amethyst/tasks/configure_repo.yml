@@ -1,0 +1,64 @@
+---
+- name: Create artifcats.elastic.co repository metadata and release file
+  shell: |
+    cd {{ elastic_dir }} \
+    dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz
+    dpkg-scanpackages . /dev/null > Release
+
+- name: Re-index Elastic component package folders
+  shell: |
+    cd {{ elastic_dir }}/{{ component }} && \
+    find . -name "*" > /dev/null && \
+    apt-ftparchive packages . > Packages && \
+    gzip -kf Packages && \
+    apt-ftparchive release . > Release
+  args:
+    executable: /bin/bash
+  loop:
+    - elasticsearch
+    - kibana
+    - logstash
+  loop_control:
+    loop_var: component
+
+- name: Re-index Beats package folders
+  shell: |
+    cd {{ elastic_dir }}/beats/{{ beat }} && \
+    find . -name "*" > /dev/null && \
+    apt-ftparchive packages . > Packages && \
+    gzip -kf Packages && \
+    apt-ftparchive release . > Release
+  args:
+    executable: /bin/bash
+  loop:
+    - auditbeat
+    - elastic-agent
+    - filebeat
+    - metricbeat
+    - winlogbeat
+  loop_control:
+    loop_var: beat
+
+- name: Create symlink for Kali mirror
+  ansible.builtin.file:
+    src: /var/www/html/repo/mirror/http.kali.org/kali
+    dest: /var/www/html/kali
+    state: link
+
+- name: Create symlink for Debian mirror
+  ansible.builtin.file:
+    src: /var/www/html/repo/mirror/deb.debian.org/debian
+    dest: /var/www/html/deb.debian.org
+    state: link
+
+- name: Create symlink for Debian security package mirror
+  ansible.builtin.file:
+    src: /var/www/html/repo/mirror/security.debian.org
+    dest: /var/www/html/security.debian.org
+    state: link
+
+- name: Create symlink for Elastic mirror
+  ansible.builtin.file:
+    src: /var/www/html/repo/artifacts.elastic.co
+    dest: /var/www/html/artifacts.elastic.co
+    state: link

@@ -1,0 +1,10 @@
+---
+clones:
+  - { name: kali-setup, vm_id: 1003, domain: kali.purple, dns_server: 10.10.10.1, ip: 10.10.10.40/24, ipv4_gateway: 10.10.10.1, bridge: vmbr1, net: 100, cores: 2, sockets: 2, memory: 20480, disk_size: 2048G, tags: [management] }
+  - { name: kali-purple, vm_id: 301, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.5/24, ipv4_gateway: 192.168.253.1, bridge: vmbr1, net: 253, cores: 2, sockets: 2, memory: 20480, disk_size: 2048G, tags: [detect, operations] }
+  - { name: kali-violet, vm_id: 302, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.7/24, ipv4_gateway: 192.168.253.1, bridge: vmbr1, net: 253, cores: 2, sockets: 2, memory: 8192, disk_size: 128G, tags: [identify, operations] }
+  - { name: kali-eminence, vm_id: 303, domain: kali.purple, dns_server: 192.168.253.1, ip: 192.168.253.5/24, ipv4_gateway: 192.168.253.1, bridge: vmbr1, net: 253, cores: 3, sockets: 2, memory: 16384, disk_size: 512G, tags: [respond, operations] }
+  - { name: kali-plum, vm_id: 202, domain: kali.purple, dns_server: 192.168.200.1, ip: 192.168.200.20/24, ipv4_gateway: 192.168.200.1, bridge: vmbr1, net: 200, cores: 2, sockets: 2, memory: 4096, disk_size: 256G, tags: [repository, support] }
+  - { name: kali-amethyst, vm_id: 201, domain: kali.purple, dns_server: 192.168.200.1, ip: 192.168.200.25/24, ipv4_gateway: 192.168.200.1, bridge: vmbr1, net: 200, cores: 2, sockets: 2, memory: 4096, disk_size: 512G, tags: [repository, support] }
+  - { name: kali-royal, vm_id: 304, domain: kali.purple, dns_server: 10.20.30.1, ip: 10.20.30.40/24, ipv4_gateway: 10.20.30.1, bridge: vmbr1, net: 200, cores: 2, sockets: 2, memory: 4096, disk_size: 512G, tags: [respond, dmz] }
+

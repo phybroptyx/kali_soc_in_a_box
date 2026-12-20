@@ -1,0 +1,40 @@
+---
+# - name: Start Docker Repository Node
+#   hosts: node_1
+#   become: true
+#   gather_facts: false
+#   vars:
+#     vm: kali-indigo
+#     vm_id: 203
+
+#   tasks:
+
+#     - name: Start Linux Repository Node
+#       include_tasks: ../roles/common/tasks/start_vm.yml
+
+  # roles:
+
+  #   - role: ../roles/start_vm
+
+- name: Onboard SOC Services Node (kali-indigo)
+  hosts: localhost
+  become: true
+  gather_facts: false
+  vars:
+    vm: kali-indigo
+    ip: 192.168.200.10
+    dns: 192.168.200.1
+
+  roles:
+
+    - role: ../roles/onboard_linux
+    - role: ../roles/update_sources_local
+
+- name: Set up SOC Services Node
+  hosts: services
+  become: true
+  gather_facts: false
+
+  roles:
+
+    - role: ../roles/kali-indigo

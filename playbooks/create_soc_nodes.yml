@@ -1,0 +1,31 @@
+---
+- name: Create SOC Nodes on Proxmox
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars:
+    api_host: "{{ node_1 }}"
+    api_user: "{{ api_user }}"
+    api_token_id: "{{ api_token_id }}"
+    api_token_secret: "{{ api_token_secret }}"
+    node_name: cdx-pve-01
+    vmid: 1003
+
+  roles:
+    - role: ../roles/clone_vm
+    - role: ../roles/tag_vms
+
+- name: Configure Setup Node
+  hosts: localhost
+  become: true
+  gather_facts: false
+  vars:
+    vm: kali-setup
+    vm_id: 1003
+    ip: 10.10.10.40
+
+  roles:
+
+    - role: ../roles/prepare_setup_node
+    - role: ../roles/start_vm
+    - role: ../roles/configure_setup_node

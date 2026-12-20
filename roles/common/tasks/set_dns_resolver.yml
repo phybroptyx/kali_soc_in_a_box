@@ -1,0 +1,12 @@
+---
+- name: Set up DNS resolver configuration on {{ vm_name }}
+  ansible.builtin.shell:
+    cmd: |
+      echo 'search {{ domain }}' > /home/ansible/resolv.conf
+      echo 'nameserver {{ dns_ip }}' >> /home/ansible/resolv.conf
+      chmod 644 /home/ansible/resolv.conf
+      chown root:root /home/ansible/resolv.conf
+      sudo mv /home/ansible/resolv.conf /etc/
+  delegate_to: "{{ host }}"
+  run_once: true
+  become: true 

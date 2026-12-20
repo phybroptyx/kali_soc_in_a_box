@@ -1,0 +1,89 @@
+---
+- name: Update Linux distribution on {{ vm_name }} (this could take a while)...
+  import_tasks: ../roles/common/tasks/apt_upgrade.yml
+
+- name: Installing required packages
+  apt:
+    name: "{{ item.name }}"
+    state: present
+    update_cache: yes
+  loop: "{{ packages | default([]) }}"
+  become: true
+
+- name: Ensure apache2 is enabled and running
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: yes
+
+- name: Ensure base repo directory exists
+  file:
+    path: "{{ repo_base }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Ensure Elastic artifacts directory exists
+  file:
+    path: "{{ elastic_dir }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Create subdirectories for components
+  file:
+    path: "{{ elastic_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+  loop:
+    - "elasticsearch"
+    - "kibana"
+    - "logstash"
+    - "beats"
+
+- name: Create Beats subdirectories
+  file:
+    path: "{{ elastic_dir }}/beats/{{ item }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+    mode: '0755'
+  loop:
+    - auditbeat
+    - elastic-agent
+    - filebeat
+    - metricbeat
+    - winlogbeat
+
+- name: Configure apt-mirror
+  ansible.builtin.shell:
+    cmd: |
+      cat <<EOF | sudo tee /etc/apt/mirror.list
+      ############# config ##################
+      #
+      set base_path    $REPO_BASE
+      #
+      set mirror_path  \$base_path/mirror
+      set skel_path    \$base_path/skel
+      set var_path     \$base_path/var
+      set cleanscript \$var_path/clean.sh
+      set defaultarch  amd64
+      set postmirror_script \$var_path/postmirror.sh
+      set run_postmirror 0
+      set nthreads     20
+      set _tilde 0
+      #
+      ############# end config ##############
+
+      deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware
+      deb http://deb.debian.org/debian stable main contrib non-free non-free-firmware
+      deb http://security.debian.org/debian-security stable-security main contrib non-free
+
+      clean http://http.kali.org/kali
+      clean http://deb.debian.org/debian
+      clean http://security.debian.org/debian-security
+      EOF

@@ -1,0 +1,9 @@
+---
+- name: Install {{ packages }} on {{ vm }}
+  apt:
+    name:
+      - "{{ packages }}"
+    state: present
+    update_cache: yes
+  # loop: "{{ packages | default([]) }}"
+  become: true

@@ -1,0 +1,10 @@
+---
+- name: Wait for {{ vm }} to become reachable via SSH at {{ ip }} (timeout - 10 minutes)
+  ansible.builtin.wait_for:
+    host: "{{ ip }}"
+    port: 22
+    timeout: 600       # 10 minutes
+    state: stopped
+  delegate_to: localhost
+  run_once: true
+  become: false

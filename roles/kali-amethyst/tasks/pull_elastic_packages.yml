@@ -1,0 +1,57 @@
+---
+- name: Download Elasticsearch .deb package using wget
+  shell: |
+    wget -q -O {{ elastic_dir }}/elasticsearch/elasticsearch-{{ linux_versions.elasticsearch }}-amd64.deb {{ components.elasticsearch.url }}
+  args:
+    creates: "{{ elastic_dir }}/elasticsearch/elasticsearch-{{ linux_versions.elasticsearch }}-amd64.deb"
+
+- name: Download Kibana .deb package using wget
+  shell: |
+    wget -q -O {{ elastic_dir }}/kibana/kibana-{{ linux_versions.kibana }}-amd64.deb {{ components.kibana.url }}
+  args:
+    creates: "{{ elastic_dir }}/kibana/kibana-{{ linux_versions.kibana }}-amd64.deb"
+
+- name: Download Logstash .deb package using wget
+  shell: |
+    wget -q -O {{ elastic_dir }}/logstash/logstash-{{ linux_versions.logstash }}-amd64.deb {{ components.logstash.url }}
+  args:
+    creates: "{{ elastic_dir }}/logstash/logstash-{{ linux_versions.logstash }}-amd64.deb"
+
+- name: Download Beats .deb packages for Linux using wget
+  command: >
+    wget -q -O {{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-amd64.deb
+    https://artifacts.elastic.co/downloads/beats/{{ beat }}/{{ beat }}-{{ version }}-amd64.deb
+  args:
+    creates: "{{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-amd64.deb"
+  loop: "{{ beats_versions_linux | product(['auditbeat', 'elastic-agent', 'filebeat', 'metricbeat']) | list }}"
+  loop_control:
+    label: "{{ item.1 }}-{{ item.0 }}"
+  vars:
+    version: "{{ item.0 }}"
+    beat: "{{ item.1 }}"
+
+- name: Download Beats .tar.gz packages for Linux using wget
+  command: >
+    wget -q -O {{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-linux-x86_64.tar.gz
+    https://artifacts.elastic.co/downloads/beats/{{ beat }}/{{ beat }}-{{ version }}-linux-x86_64.tar.gz
+  args:
+    creates: "{{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-linux-x86_64.tar.gz"
+  loop: "{{ beats_versions_linux | product(['auditbeat', 'elastic-agent', 'filebeat', 'metricbeat']) | list }}"
+  loop_control:
+    label: "{{ item.1 }}-{{ item.0 }}"
+  vars:
+    version: "{{ item.0 }}"
+    beat: "{{ item.1 }}"
+
+- name: Download Beats .zip packages for Windows using wget
+  command: >
+    wget -q -O {{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-windows-x86_64.zip
+    https://artifacts.elastic.co/downloads/beats/{{ beat }}/{{ beat }}-{{ version }}-windows-x86_64.zip
+  args:
+    creates: "{{ elastic_dir }}/beats/{{ beat }}/{{ beat }}-{{ version }}-windows-x86_64.zip"
+  loop: "{{ beats_versions_windows | product(['auditbeat', 'elastic-agent', 'filebeat', 'metricbeat', 'winlogbeat']) | list }}"
+  loop_control:
+    label: "{{ item.1 }}-{{ item.0 }}"
+  vars:
+    version: "{{ item.0 }}"
+    beat: "{{ item.1 }}"

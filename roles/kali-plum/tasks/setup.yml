@@ -1,0 +1,34 @@
+---
+- name: Update Linux distribution on {{ vm_name }} (this could take a while)...
+  import_tasks: ../roles/common/tasks/apt_upgrade.yml
+
+- name: Wait for SSH ({{ vm }})
+  import_tasks: ../roles/common/tasks/wait_for_ssh.yml
+
+- name: Removing unnecessary packages
+  apt:
+    name: "{{ item.name }}"
+    state: present
+    purge: yes
+    force: yes
+    update_cache: no
+  loop: "{{ old_packages | default([]) }}"
+  become: true
+
+- name: Ensure Kali user desktop directory exists
+  file:
+    path: "/home/kali/Desktop"
+    state: directory
+    mode: '0755'
+  delegate_to: "{{ ip }}"
+  run_once: true
+  become: true
+
+- name: Replace kali-plum entry in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+kali-plum\.kali\.purple\s+kali-plum$'
+    line: '192.168.200.20 kali-plum.kali.purple kali-plum'
+    state: present
+    backup: yes
+  become: yes

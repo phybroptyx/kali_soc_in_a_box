@@ -1,0 +1,43 @@
+---
+- name: Start Linux Repository Node
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars:
+    vm: kali-amethyst
+    vm_id: 201
+  vars_files:
+    - ../group_vars/global_vars.yml
+
+  roles:
+
+    - role: ../roles/start_vm
+
+- name: Onboard SOC Package Repository (kali-amethyst)
+  hosts: localhost
+  become: true
+  gather_facts: false
+  vars:
+    vm: kali-amethyst
+    ip: 192.168.200.25
+    dns: 192.168.200.1
+  vars_files:
+    - ../group_vars/global_vars.yml
+
+  roles:
+
+    - role: ../roles/onboard_linux
+
+- name: Set up SOC Package Repository
+  hosts: mirror
+  become: true
+  gather_facts: false
+  environment:
+    REPO_BASE: "/var/www/html/repo"
+    ELASTIC_DIR: "/var/www/html/repo/artifacts.elastic.co/downloads"
+  vars_files:
+    - ../group_vars/global_vars.yml
+
+  roles:
+
+    - role: ../roles/kali-amethyst

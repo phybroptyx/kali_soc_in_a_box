@@ -1,0 +1,21 @@
+---
+- name: Load global vars
+  include_vars:
+    file: vars/global.vars
+
+- name: Set up Syslog
+  ansible.builtin.shell: |
+    apt install rsyslog -y 
+  become: true
+
+- name: Set up Elastic Agent
+  import_tasks: ../roles/common/tasks/install_elastic_agent.yml
+
+- name: Install and configure Docker
+  import_tasks: ../roles/common/tasks/install_docker.yml
+
+- name: Install and configure Portainer Agent
+  import_tasks: ../roles/common/tasks/install_portainer_agent.yml
+
+- name: Install and configure Malcolm
+  import_tasks: malcolm-master.yml

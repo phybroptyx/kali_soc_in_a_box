@@ -1,0 +1,133 @@
+---
+- name: Installing pre-requisite packages
+  apt:
+    name: "{{ item.name }}"
+    state: present
+    update_cache: yes
+  loop: "{{ prereq_packages | default([]) }}"
+  become: true
+
+- name: Ensure APT keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download and dearmor Docker GPG key
+  ansible.builtin.shell: |
+    curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  args:
+    creates: /etc/apt/keyrings/docker.gpg
+  register: docker_gpg_download
+
+- name: Ensure Docker GPG key is readable
+  ansible.builtin.file:
+    path: /etc/apt/keyrings/docker.gpg
+    mode: '0644'
+
+- name: Add Docker APT repository
+  ansible.builtin.shell: |
+    echo "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian \
+    "$(. /etc/os-release && echo "bullseye")" stable" | \
+    sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+- name: Initiate APT Autoremove
+  ansible.builtin.shell: |
+    apt autoremove -y
+
+- name: Update APT package index
+  ansible.builtin.apt:
+    update_cache: yes
+
+- name: Installing ContainerD
+  apt:
+    name: containerd.io
+    state: present
+    update_cache: no
+  become: true
+  register: install_containerd
+  until: install_containerd.finished
+
+- name: Pause for 30 seconds
+  pause:
+    seconds: 30
+
+# - name: Installing Docker CE
+#   shell: |
+#     apt install docker-ce -y
+#   become: true
+
+- name: Installing Docker CE
+  apt:
+    name: docker-ce
+    state: present
+    update_cache: no
+  become: true
+  register: install_docker_ce
+  until: install_docker_ce.finished
+
+- name: Installing Docker CE CLI
+  apt:
+    name: docker-ce-cli
+    state: present
+    update_cache: no
+  become: true
+  register: install_docker_ce_cli
+  until: install_docker_ce_cli.finished
+
+- name: Installing Docker BuildX Plugin
+  apt:
+    name: docker-buildx-plugin
+    state: present
+    update_cache: no
+  become: true
+  register: install_docker_buildx
+  until: install_docker_buildx.finished
+
+- name: Installing Docker Compose Plugin
+  apt:
+    name: docker-compose-plugin
+    state: present
+    update_cache: no
+  become: true
+  register: install_docker_compose
+  until: install_docker_compose.finished
+
+- name: Ensure Docker is enabled and running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Add user to Docker group
+  user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: yes
+
+- name: Set permissions on Docker socket
+  file:
+    path: /var/run/docker.sock
+    mode: '0666'
+
+- name: Increase virtual memory
+  ansible.builtin.shell: |
+    sysctl -w vm.max_map_count=1048576
+    echo "vm.max_map_count=1048576" | tee -a /etc/sysctl.d/sysctl.conf
+  become: true
+
+- name: Create Support MACVLAN Network
+  ansible.builtin.shell: |
+    docker network create -d macvlan --subnet={{ subnet }} --gateway={{ gateway }} --ip-range={{ ip_range }} -o parent={{ interface }} {{ network_name }}
+
+- name: Ensure /docker/stacks and required subdirectories exist
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: ansible
+    group: ansible
+    mode: '0755'
+  loop:
+    - /docker/stacks
+    - /docker/stacks/gitlab
+    - /docker/stacks/elastic

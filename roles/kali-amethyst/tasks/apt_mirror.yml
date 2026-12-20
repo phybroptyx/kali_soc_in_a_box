@@ -1,0 +1,4 @@
+---
+- name: Sync repositories (Grab some coffee. this will take a while...)
+  ansible.builtin.shell:
+    cmd: apt-mirror

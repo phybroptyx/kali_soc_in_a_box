@@ -1,0 +1,217 @@
+---
+- name: Install Kibana
+  ansible.builtin.shell: |
+    wget http://{{ repository }}/repo/artifacts.elastic.co/downloads/kibana/kibana-9.0.1-amd64.deb
+    dpkg -i kibana-9.0.1-amd64.deb 
+  become: true
+
+- name: Generate Kibana encryption keys and update /etc/kibana/kibana.yml
+  ansible.builtin.shell: |
+    /usr/share/kibana/bin/kibana-encryption-keys generate -q | tee -a /etc/kibana/kibana.yml
+    echo "server.host: \"{{ detect }}\"" | tee -a /etc/kibana/kibana.yml
+  become: true
+
+- name: Generate Kibana Enrollment Token
+  ansible.builtin.shell: >
+    /usr/share/elasticsearch/bin/elasticsearch-create-enrollment-token -s kibana
+  become: true
+  register: enrollment_token
+
+- name: Replace kali-purple entry in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+kali-purple\.kali\.purple\s+kali-purple$'
+    line: '192.168.253.5 kali-purple.kali.purple kali-purple'
+    state: present
+    backup: yes
+  become: yes
+  
+- name: Enroll Kibana
+  ansible.builtin.shell: >
+    echo {{ enrollment_token.stdout }} | /usr/share/kibana/bin/kibana-setup
+  become: true
+
+- name: Ensure Kibana is enabled and running
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  become: true
+  loop:
+    - kibana
+
+- name: Wait for Kibana API to become available
+  ansible.builtin.shell: >
+    curl -sk http://{{ detect }}:5601/api/status | grep '"available"'
+  register: kibana_http_status_check
+  retries: 30
+  delay: 10
+  until: kibana_http_status_check.rc == 0
+  changed_when: false
+
+- name: Generate Elasticsearch Certificate Authority (CA)
+  ansible.builtin.shell: |
+    echo "\n{{ elastic_stack_ca_password}}" | /usr/share/elasticsearch/bin/elasticsearch-certutil ca
+  args:
+    chdir: /usr/share/elasticsearch
+  become: true
+  register: certutil_ca_output
+
+- name: Generate the Kibana PKCS#12 certificate and private key
+  ansible.builtin.shell: |
+    echo "{{ elastic_stack_ca_password}}\n{{ elastic_stack_ca_password}}" | /usr/share/elasticsearch/bin/elasticsearch-certutil cert --ca elastic-stack-ca.p12 --dns {{ detect }},elastic.{{ domain }},{{ detect_node}} --out kibana-server.p12 
+  become: true
+
+- name: Extract public certificate from elastic-stack-ca.p12
+  become: true
+  ansible.builtin.shell: |
+    echo "{{ elastic_stack_ca_password }}" | \
+    openssl pkcs12 -in /usr/share/elasticsearch/elastic-stack-ca.p12 \
+      -clcerts -nokeys -out /etc/kibana/kibana-server_ca.crt -passin stdin
+  args:
+    creates: /etc/kibana/kibana-server_ca.crt
+
+- name: Extract Kibana server certificate from kibana-server.p12
+  become: true
+  ansible.builtin.shell: |
+    echo "{{ elastic_stack_ca_password }}" | \
+    openssl pkcs12 -in /usr/share/elasticsearch/kibana-server.p12 \
+      -clcerts -nokeys -out /etc/kibana/kibana-server.crt -passin stdin
+  args:
+    creates: /etc/kibana/kibana-server.crt
+
+- name: Extract Kibana server private key from kibana-server.p12
+  become: true
+  ansible.builtin.shell: |
+    echo "{{ elastic_stack_ca_password }}" | \
+    openssl pkcs12 -in /usr/share/elasticsearch/kibana-server.p12 \
+      -nocerts -nodes -out /etc/kibana/kibana-server.key -passin stdin
+  args:
+    creates: /etc/kibana/kibana-server.key
+
+- name: Modify ownership and permissions of new client SSL certificates
+  ansible.builtin.shell: |
+    chown root:kibana /etc/kibana/kibana-server_ca.crt
+    chown root:kibana /etc/kibana/kibana-server.key
+    chown root:kibana /etc/kibana/kibana-server.crt
+    chmod 660 /etc/kibana/kibana-server_ca.crt
+    chmod 660 /etc/kibana/kibana-server.key
+    chmod 660 /etc/kibana/kibana-server.crt
+  become: true
+
+- name: Modify /etc/kibana/kibana.yml
+  ansible.builtin.shell: |
+    echo "server.ssl.enabled: true" | tee -a /etc/kibana/kibana.yml
+    echo "server.ssl.certificate: /etc/kibana/kibana-server.crt" | tee -a /etc/kibana/kibana.yml
+    echo "server.ssl.key: /etc/kibana/kibana-server.key" | tee -a /etc/kibana/kibana.yml
+    echo "server.publicBaseUrl: \"https://{{ detect }}:5601\"" | tee -a /etc/kibana/kibana.yml
+  become: true
+
+- name: Generate Kibana encryption keys and update /etc/kibana/kibana.yml
+  ansible.builtin.shell: |
+    sed -e '/encryptionKey/ s/^[[:space:]]*#\?/#/' -i /etc/kibana/kibana.yml
+    /usr/share/kibana/bin/kibana-encryption-keys generate -q --force| tee -a /etc/kibana/kibana.yml
+  become: true
+
+- name: Create fleet_superuser role in Elasticsearch
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X POST "https://{{ detect }}:9200/_security/role/fleet_superuser" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "indices": [
+          {
+            "names": [".fleet*", ".kibana*"],
+            "privileges": ["all"],
+            "allow_restricted_indices": true
+          }
+        ]
+      }'
+  args:
+    executable: /bin/bash
+
+- name: Create fleet_superuser user in Elasticsearch
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X POST "https://{{ detect }}:9200/_security/user/fleet_superuser" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "password": "password",
+        "roles": ["superuser", "fleet_superuser"]
+      }'
+  args:
+    executable: /bin/bash
+
+- name: Delete message signing key server objects
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X POST "https://{{ detect }}:9200/.kibana_ingest/_delete_by_query" \
+      -H "Content-Type: application/json" \
+      -H "x-elastic-product-origin:fleet" \
+      -H "kbn-xsrf: true" \
+      -d '{"query":{"bool":{"filter":[{"match":{"type":"fleet-message-signing-keys"}}]}}}'
+  args:
+    executable: /bin/bash
+
+- name: Delete uninstall token server objects
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X POST "https://{{ detect }}:9200/.kibana_ingest/_delete_by_query" \
+      -H "Content-Type: application/json" \
+      -H "x-elastic-product-origin:fleet" \
+      -H "kbn-xsrf: true" \
+      -d '{
+        "query": {
+          "bool": {
+            "filter": [
+              {"match": {"type": "fleet-uninstall-tokens"}}
+            ]
+          }
+        }
+      }'
+  args:
+    executable: /bin/bash
+
+- name: Restart Kibana service
+  ansible.builtin.service:
+    name: kibana
+    state: restarted
+  become: true
+
+- name: Wait for Kibana API to become available
+  ansible.builtin.shell: >
+    curl -sk https://{{ detect }}:5601/api/status | grep '"available"'
+  register: kibana_status_check
+  retries: 30
+  delay: 10
+  until: kibana_status_check.rc == 0
+  changed_when: false
+
+- name: Delete fleet_superuser user from Elasticsearch
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X DELETE "https://{{ detect }}:9200/_security/user/fleet_superuser"
+  args:
+    executable: /bin/bash
+
+- name: Delete fleet_superuser role from Elasticsearch
+  ansible.builtin.shell: |
+    curl -sk -u elastic:P@ssw0rd \
+      -X DELETE "https://{{ detect }}:9200/_security/role/fleet_superuser"
+  args:
+    executable: /bin/bash
+
+# - name: Restart Kibana service
+#   ansible.builtin.service:
+#     name: kibana
+#     state: restarted
+#   become: true
+
+# - name: Wait for Kibana API to become available
+#   ansible.builtin.shell: >
+#     curl -sk https://{{ detect }}:5601/api/status | grep '"available"'
+#   register: kibana_status_check
+#   retries: 30
+#   delay: 10
+#   until: kibana_status_check.rc == 0
+#   changed_when: false

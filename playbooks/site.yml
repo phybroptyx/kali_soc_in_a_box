@@ -1,0 +1,40 @@
+---
+- name: Choose Deployment Type
+  import_playbook: soc_deployment_config.yml
+
+- name: Set up Environment
+  import_playbook: initial_setup.yml
+
+- name: Create SOC Nodes
+  import_playbook: create_soc_nodes.yml
+
+- name: Set up PROTECT Node
+  import_playbook: byzantium.yml
+
+- name: Set up Support Node - Linux Package Repository
+  import_playbook: kali_amethyst.yml
+  when: soc_deployment_type == '3'
+
+- name: Update SOC Nodes
+  import_playbook: update_soc_nodes.yml
+
+- name: Set up Support Node - Docker Image Repository
+  import_playbook: kali_plum.yml
+  when: soc_deployment_type == '3'
+
+- name: Set up DETECT Node
+  import_playbook: kali_purple.yml
+
+- name: Set up IDENTIFY Node
+  import_playbook: kali_violet.yml
+
+- name: Set up RESPOND Node - OPNET
+  import_playbook: kali_eminence.yml
+
+- name: Set up RESPOND Node - DMZ
+  import_playbook: kali_royal.yml
+  when: soc_deployment_type in ['2', '3']
+
+- name: Set up SOC Services node
+  import_playbook: kali_indigo.yml
+  when: soc_deployment_type == '3'

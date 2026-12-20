@@ -1,0 +1,38 @@
+---
+- name: Ensure directory exists
+  file:
+    path: "/docker/stacks/elastic"
+    state: directory
+    mode: '0755'
+  delegate_to: "{{ ip }}"
+  run_once: true
+  become: true
+
+- name: Copy Elastic stack configuration archive to kali-plum
+  copy:
+    src: elastic/Elastic-Stack-Docker.tar.gz
+    dest: /docker/stacks/elastic
+    owner: ansible
+    group: ansible
+    mode: '0644'
+
+- name: Extract Elastic repository archive
+  ansible.builtin.shell:
+    cmd: tar -xvzf Elastic-Stack-Docker.tar.gz
+  args:
+    chdir: /docker/stacks/elastic
+
+- name: Start up Elastic repository stack
+  ansible.builtin.shell:
+    cmd: docker compose -f docker-compose.yml -f air-gapped.yml up -d
+  args:
+    chdir: /docker/stacks/elastic/Elastic-Stack-Docker
+
+- name: Wait for Kibana API to become available
+  ansible.builtin.shell: >
+    curl -sk https://{{ vm_fqdn }}:5601/api/status | grep '"available"'
+  register: kibana_status_check
+  retries: 30
+  delay: 10
+  until: kibana_status_check.rc == 0
+  changed_when: false
