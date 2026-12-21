@@ -17,15 +17,19 @@ On this page, we will build the build/configuration engine of this environment: 
 
 3. **Above "Users", click "Permissions", then click Add --> User permission.**
 
+![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/3-adding-user-permissions.png)
+
 **(a)  For Path, select the root folder ("/")**
 
 **(b)  For User, select the Ansible user created in step 2 (ansible@pam).**
 
 **(c)  For Role, select Administrator, then click Add.**
 
-![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/3-user-permissions.png)
+![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/3c-user-permissions.png)
 
 4. **Below "Users", select "API Tokens", and click Add.**
+
+![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/4-adding-an-api-token.png)
 
 **(a)  For User, the Ansible user (ansible@pam).**
 
@@ -37,11 +41,11 @@ On this page, we will build the build/configuration engine of this environment: 
 
 **(e)  Enter "Kali SOC Ansible Account API Token" in the Comment field, then click Add.**
 
-![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/4-api-token.png)
+![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/4e-api-token.png)
 
 **Take note of the information presented, specifically the token secret.  You will need this later, and it WILL NOT be available after this screen.**
 
-![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/ansible-user-token.png)
+![](kali-soc-phoenix/_images/proxmox-ansible-user-setup/4e-ansible-user-token.png)
 
 </details>
 <details>
@@ -80,11 +84,11 @@ On this page, we will build the build/configuration engine of this environment: 
 
 **(e)  On the Memory tab, select 1024 MB each for memory and swap.**
 
-![](kali-soc-phoenix/_images/ansible-control-node-setup/4e-lxc-memory-tab)
+![](kali-soc-phoenix/_images/ansible-control-node-setup/4e-lxc-memory-tab.png)
 
 **(f)  On the Network tab, ensure IPv4 is set to "Static" and set an IPv4 address (CIDR notation, e.g. 10.10.100.35/24) and Gateway (IP only).  Ensure that this IP can reach your Proxmox server and the Internet.**
 
-![](kali-soc-phoenix/_images/ansible-control-node-setup/4f-lxc-networktab)
+![](kali-soc-phoenix/_images/ansible-control-node-setup/4f-lxc-networktab.png)
 
 **(g)  On the DNS tab, accept the default settings.**
 
@@ -98,7 +102,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/5-lxc-creation.png)
 
-6. **At this point, a new folder appears named "LXC Container", with kali-phoenix within.  Select the new container in the left pane, and you can see its resources.**
+6. **At this point, a new folder appears (if in Folder View) named "LXC Container", with kali-soc-phoenix within.  Select the new container in the left pane, and you can see its resources.**
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/6-kali-phoenix-lxc-container.png)
 
@@ -256,7 +260,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
         ansible --version
 
-14. **When the script is complete, log off the root user.  If you wish, take a snapshot of the container when all installation has completed.**
+14. **When the script is complete, log off the root user.  If you wish, take a snapshot of the container when all installation has completed.  I recommend taking the snapshot in a powered-off state.**
 
 ![](kali-soc-phoenix/_images/setup-script-and-playbooks/14-lxc-snapshot.png)
 
