@@ -1,0 +1,11 @@
+---
+# Copy this file to vault.yml, replace every value, then encrypt it:
+#   ansible-vault encrypt inventory/group_vars/all/vault.yml
+# Git ignores vault.yml. Never put real values in this example file.
+
+vault_api_token_secret: CHANGE_ME            # Proxmox API token secret
+vault_setup_password: CHANGE_ME              # 'kali' user on the Kali nodes
+vault_elastic_password: CHANGE_ME            # Elasticsearch 'elastic' user
+vault_elastic_stack_ca_password: CHANGE_ME   # Elastic certificate authority
+vault_portainer_password: CHANGE_ME          # Portainer admin
+vault_gitlab_password: CHANGE_ME             # GitLab administrator
