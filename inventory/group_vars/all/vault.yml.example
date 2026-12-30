@@ -3,8 +3,9 @@
 #   ansible-vault encrypt inventory/group_vars/all/vault.yml
 # Git ignores vault.yml. Never put real values in this example file.
 
-vault_api_token_secret: CHANGE_ME            # Proxmox API token secret
+vault_api_token_secret: CHANGE_ME            # Not used by any playbook yet
 vault_setup_password: CHANGE_ME              # 'kali' user on the Kali nodes
+vault_opnsense_root_password: CHANGE_ME      # OPNsense root user, 8 or more characters
 vault_elastic_password: CHANGE_ME            # Elasticsearch 'elastic' user
 vault_elastic_stack_ca_password: CHANGE_ME   # Elastic certificate authority
 vault_portainer_password: CHANGE_ME          # Portainer admin

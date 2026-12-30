@@ -1,0 +1,65 @@
+---
+# Read-only checks. Changes nothing.
+- name: Check local settings
+  hosts: localhost
+  gather_facts: false
+  tasks:
+
+    - name: Check the inventory
+      ansible.builtin.assert:
+        that:
+          - groups['node_1'] | default([]) | length == 1
+          - groups['setup'] | default([]) == [vm_definitions['kali-setup'].ip]
+        fail_msg: >-
+          In inventory/inventory.ini, [node_1] needs your Proxmox IP address and
+          [setup] needs {{ vm_definitions['kali-setup'].ip }}.
+        quiet: true
+
+    - name: Check the passwords used at this stage
+      ansible.builtin.assert:
+        that:
+          - setup_password not in ['', 'CHANGE_ME']
+          - opnsense_root_password != 'CHANGE_ME'
+          - opnsense_root_password | length >= 8
+        fail_msg: >-
+          Set vault_setup_password and vault_opnsense_root_password (8 or more
+          characters) in inventory/group_vars/all/vault.yml.
+        quiet: true
+
+- name: Check Proxmox
+  hosts: node_1
+  become: true
+  gather_facts: false
+  tasks:
+
+    - name: Read the node name
+      ansible.builtin.command: hostname -s
+      register: node_name
+      changed_when: false
+
+    - name: Check the node name
+      ansible.builtin.assert:
+        that: node_name.stdout == pve_node
+        fail_msg: "This server is '{{ node_name.stdout }}', but pve_node is '{{ pve_node }}'. Correct inventory.ini or 90_local.yml."
+        quiet: true
+
+    - name: Check that the storage exists
+      ansible.builtin.command:
+        argv: [pvesm, status, --storage, "{{ item }}"]
+      loop: "{{ [pve_storage_vm, pve_storage_iso] | unique }}"
+      changed_when: false
+
+    - name: Look for the network bridges
+      ansible.builtin.stat:
+        path: "/sys/class/net/{{ item }}"
+      loop: "{{ [soc_bridge, wan_bridge] | unique }}"
+      register: bridges
+
+    - name: Check the network bridges
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: "Bridge {{ item.item }} does not exist on {{ pve_node }}."
+        quiet: true
+      loop: "{{ bridges.results }}"
+      loop_control:
+        label: "{{ item.item }}"

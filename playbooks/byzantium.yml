@@ -1,0 +1,7 @@
+---
+- name: Set up PROTECT Node
+  hosts: node_1
+  become: true
+  gather_facts: false
+  roles:
+    - role: ../roles/byzantium

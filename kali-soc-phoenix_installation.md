@@ -327,11 +327,21 @@ On this page, we will build the build/configuration engine of this environment: 
 
 ![](kali-soc-phoenix/_images/proxmox-networking/5-soc-networks.png)
 
+6. **Connect the control node to the management network.  It needs this to reach the SOC before the firewall exists.  Select the kali-soc-phoenix container, then "Network", and click "Add".  Enter the following, then click "Create":**
+
+    | Field | Value |
+    |---|---|
+    | Name | eth1 |
+    | Bridge | vmbr1 (the bridge from step 2) |
+    | VLAN Tag | no VLAN |
+    | IPv4 | Static, 10.10.10.35/24 |
+    | Gateway (IPv4) | leave blank |
+
 </details>
 <details>
 <summary><h2>Project Setup</h2></summary>
 
-1. **Log into kali-soc-phoenix as the Ansible user (ansible) and clone the project.  The playbooks expect this exact location:**
+1. **Log into kali-soc-phoenix as the Ansible user (ansible) and clone the project:**
 
         cd ~/Ansible
         git clone -b 2027 https://github.com/phybroptyx/kali_soc_in_a_box.git
@@ -342,14 +352,14 @@ On this page, we will build the build/configuration engine of this environment: 
         cp inventory/inventory_template.ini inventory/inventory.ini
         nano inventory/inventory.ini
 
-    **On each line you need, replace the whole placeholder, including the semicolon, with the IP address.  Start with NODE1_IP, your Proxmox server.  For the SOC nodes, use the default addresses shown.**
+    **On each line you need, replace the whole placeholder, including the semicolon, with the IP address.  NODE1_IP (your Proxmox server) and SETUP_IP are required.  For the SOC nodes, use the default addresses shown.**
 
 3. **Create your lab settings.  Set the Proxmox node name, storage and bridges to match your server:**
 
         cp inventory/group_vars/all/90_local.yml.example inventory/group_vars/all/90_local.yml
         nano inventory/group_vars/all/90_local.yml
 
-4. **Create your secrets file.  Enter the API token secret you saved earlier, choose the passwords, then encrypt the file:**
+4. **Create your secrets file.  Choose the passwords, then encrypt the file.  The API token is not used yet, so you can leave it as it is:**
 
         cp inventory/group_vars/all/vault.yml.example inventory/group_vars/all/vault.yml
         nano inventory/group_vars/all/vault.yml
@@ -359,7 +369,17 @@ On this page, we will build the build/configuration engine of this environment: 
 
         ansible localhost -i inventory/inventory.ini -m debug -a "var=pve_host" --ask-vault-pass
 
-**NOTE:  The playbooks and roles are not published on this branch yet.  Until they are, this is the last step.**
+6. **Check your settings and Proxmox.  This changes nothing:**
+
+        ansible-playbook -i inventory/inventory.ini playbooks/preflight.yml --ask-vault-pass
+
+7. **Build the SOC.  Always run the playbooks from the project folder.  This downloads several gigabytes, and it pauses twice for the [PROTECT node guide](byzantium_installation.md):**
+
+        ansible-playbook -i inventory/inventory.ini playbooks/site.yml --ask-vault-pass
+
+    **If a run stops, fix the reported problem and run the same command again.  Finished VMs are left unchanged.**
+
+**NOTE:  This currently creates all the VMs and sets up kali-setup and byzantium.  The other nodes start as plain Kali VMs that are powered off.**
 
 </details>
 

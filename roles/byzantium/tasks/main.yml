@@ -1,0 +1,74 @@
+---
+- name: Read the PROTECT Node settings
+  ansible.builtin.command:
+    argv: [qm, config, "{{ byzantium_vmid }}"]
+  register: byzantium_config
+  changed_when: false
+
+# The installer ISO is removed after installation, so it shows whether this ran.
+- name: Install OPNsense
+  when: "opnsense_iso in byzantium_config.stdout"
+  block:
+
+    - name: Boot the OPNsense installer
+      ansible.builtin.include_role:
+        name: ../roles/start_vm
+      vars:
+        vm: byzantium
+        vm_id: "{{ byzantium_vmid }}"
+
+    - name: Wait for the user to install OPNsense
+      ansible.builtin.pause:
+        prompt: |
+          Follow "Part 1: Install OPNsense" in byzantium_installation.md.
+          Press ENTER when the PROTECT node is powered off
+
+    - name: Check that the PROTECT node is powered off (waits up to 10 minutes)
+      ansible.builtin.command:
+        argv: [qm, status, "{{ byzantium_vmid }}"]
+      register: byzantium_status
+      changed_when: false
+      until: "'stopped' in byzantium_status.stdout"
+      retries: 60
+      delay: 10
+
+    - name: Boot from disk and apply the running size
+      ansible.builtin.command:
+        argv: [qm, set, "{{ byzantium_vmid }}", --boot, order=scsi0, --memory, "4096", --cores, "2", --sockets, "2"]
+
+    - name: Remove the installer ISO
+      ansible.builtin.command:
+        argv: [qm, set, "{{ byzantium_vmid }}", --delete, ide2]
+
+- name: Power up the PROTECT node
+  ansible.builtin.include_role:
+    name: ../roles/start_vm
+  vars:
+    vm: byzantium
+    vm_id: "{{ byzantium_vmid }}"
+
+- name: Check whether the firewall is already configured
+  ansible.builtin.uri: &firewall_check
+    url: "https://{{ firewall_lan_ip }}:8443/"
+    validate_certs: false
+    timeout: 5
+  register: firewall_ready
+  delegate_to: localhost
+  become: false
+  failed_when: false
+
+- name: Wait for the user to configure OPNsense
+  ansible.builtin.pause:
+    prompt: |
+      Follow "Part 2: Configure OPNsense" in byzantium_installation.md.
+      Press ENTER when the firewall has restarted with the restored settings
+  when: firewall_ready.status | default(-1) != 200
+
+- name: "Check that the firewall answers on port 8443 (waits up to 5 minutes)"
+  ansible.builtin.uri: *firewall_check
+  register: firewall_final
+  delegate_to: localhost
+  become: false
+  until: firewall_final.status | default(-1) == 200
+  retries: 30
+  delay: 10

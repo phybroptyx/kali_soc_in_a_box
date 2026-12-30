@@ -17,6 +17,7 @@ soc_bridge: vmbr1                   # OVS bridge carrying the SOC VLANs
 wan_bridge: vmbr0                   # Bridge with Internet access
 wan_vlan: ""                        # VLAN tag for the firewall WAN; empty = untagged
 soc_domain: kali.purple
+firewall_lan_ip: 10.10.10.1         # byzantium on the management network
 
 # --- Proxmox VM IDs --------------------------------------------------------
 template_vmid: 1002
@@ -28,13 +29,16 @@ byzantium_vmid: 101
 kali_version: "2026.4"
 kali_archive: "kali-linux-{{ kali_version }}-qemu-amd64.7z"
 kali_url: "https://cdimage.kali.org/kali-{{ kali_version }}/{{ kali_archive }}"
-kali_image_path: "{{ pve_iso_dir }}/kali-linux-qemu-amd64.qcow2"
+kali_checksum: "sha256:https://cdimage.kali.org/kali-{{ kali_version }}/SHA256SUMS"
+kali_image_path: "{{ pve_iso_dir }}/kali-linux-{{ kali_version }}-qemu-amd64.qcow2"
 
 # --- OPNsense --------------------------------------------------------------
 opnsense_version: "26.7"
 opnsense_iso: "OPNsense-{{ opnsense_version }}-dvd-amd64.iso"
 opnsense_mirror: https://mirrors.ocf.berkeley.edu/opnsense
 opnsense_url: "{{ opnsense_mirror }}/releases/{{ opnsense_version }}/{{ opnsense_iso }}.bz2"
+# From the 26.7 release announcement. Change it together with opnsense_version.
+opnsense_checksum: "sha256:95cafedda6d5b22ce832e249dc2309110fbee19f813ad78cf28bb3d387186bfb"
 
 # --- Elastic ---------------------------------------------------------------
 elastic_version: "9.0.1"
@@ -46,6 +50,7 @@ api_token_id: ansible-token
 api_token_secret: "{{ vault_api_token_secret }}"
 setup_user: kali
 setup_password: "{{ vault_setup_password }}"
+opnsense_root_password: "{{ vault_opnsense_root_password }}"
 elastic_password: "{{ vault_elastic_password }}"
 elastic_stack_ca_password: "{{ vault_elastic_stack_ca_password }}"
 portainer_password: "{{ vault_portainer_password }}"

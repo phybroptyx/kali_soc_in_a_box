@@ -1,0 +1,56 @@
+---
+- name: Look for an existing PROTECT Node
+  ansible.builtin.command:
+    argv: [qm, config, "{{ byzantium_vmid }}"]
+  register: byzantium_config
+  changed_when: false
+  failed_when: false
+
+- name: Check that the PROTECT Node VM ID is free
+  ansible.builtin.assert:
+    that: "byzantium_config.stdout is search('(?m)^name: byzantium$')"
+    fail_msg: "VM {{ byzantium_vmid }} already exists and is not byzantium. Change byzantium_vmid in 90_local.yml."
+    quiet: true
+  when: byzantium_config.rc == 0
+
+# net0 is the LAN side and carries every SOC VLAN. net1 is the WAN side.
+- name: Create PROTECT Node
+  ansible.builtin.command:
+    argv:
+      - qm
+      - create
+      - "{{ byzantium_vmid }}"
+      - --name
+      - byzantium
+      - --memory
+      - "16384"
+      - --sockets
+      - "2"
+      - --cores
+      - "4"
+      - --net0
+      - "virtio,bridge={{ soc_bridge }}"
+      - --net1
+      - "virtio,bridge={{ wan_bridge }}{{ (',tag=' ~ wan_vlan) if wan_vlan | string | length > 0 else '' }}"
+      - --scsihw
+      - virtio-scsi-pci
+      - --scsi0
+      - "{{ pve_storage_vm }}:128"
+      - --ide2
+      - "{{ pve_storage_iso }}:iso/{{ opnsense_iso }},media=cdrom"
+      - --boot
+      - order=ide2
+      - --agent
+      - enabled=1
+      - --ostype
+      - other
+      - --tags
+      - protect
+  when: byzantium_config.rc != 0
+
+- name: Create the Kali VMs
+  ansible.builtin.include_tasks: clone_vm.yml
+  loop: "{{ vm_definitions | dict2items | selectattr('key', 'in', soc_nodes) | list }}"
+  loop_control:
+    loop_var: vm_item
+    label: "{{ vm_item.key }}"

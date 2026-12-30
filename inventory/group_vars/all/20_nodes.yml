@@ -1,0 +1,87 @@
+---
+# Kali VMs. An empty "net" means no VLAN tag. The firewall VM is created
+# separately by the clone_vm role. To change sizes, copy the whole
+# vm_definitions block into 90_local.yml and edit it there.
+# If you change an IP address, change it in inventory.ini too.
+
+vm_definitions:
+  kali-setup:
+    id: "{{ setup_vmid }}"
+    cores: 2
+    sockets: 2
+    memory: 20480
+    disk: 256G
+    ip: 10.10.10.40
+    gateway: 10.10.10.1
+    net: ""
+    tags: [management]
+  kali-purple:
+    id: 301
+    cores: 2
+    sockets: 2
+    memory: 20480
+    disk: 2048G
+    ip: 192.168.253.5
+    gateway: 192.168.253.1
+    net: 253
+    tags: [detect, operations]
+  kali-violet:
+    id: 302
+    cores: 2
+    sockets: 2
+    memory: 8192
+    disk: 128G
+    ip: 192.168.253.7
+    gateway: 192.168.253.1
+    net: 253
+    tags: [identify, operations]
+  kali-eminence:
+    id: 303
+    cores: 3
+    sockets: 2
+    memory: 16384
+    disk: 512G
+    ip: 192.168.253.3
+    gateway: 192.168.253.1
+    net: 253
+    tags: [respond, operations]
+  kali-royal:
+    id: 401
+    cores: 2
+    sockets: 2
+    memory: 4096
+    disk: 512G
+    ip: 10.20.30.40
+    gateway: 10.20.30.1
+    net: 30
+    tags: [respond, dmz]
+  kali-amethyst:
+    id: 201
+    cores: 4
+    sockets: 2
+    memory: 4096
+    disk: 512G
+    ip: 192.168.200.25
+    gateway: 192.168.200.1
+    net: 200
+    tags: [repository, support]
+  kali-plum:
+    id: 202
+    cores: 2
+    sockets: 2
+    memory: 4096
+    disk: 256G
+    ip: 192.168.200.20
+    gateway: 192.168.200.1
+    net: 200
+    tags: [repository, support]
+  kali-indigo:
+    id: 203
+    cores: 4
+    sockets: 2
+    memory: 16384
+    disk: 512G
+    ip: 192.168.200.10
+    gateway: 192.168.200.1
+    net: 200
+    tags: [repository, support]

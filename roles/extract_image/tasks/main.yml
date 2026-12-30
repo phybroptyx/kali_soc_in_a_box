@@ -1,0 +1,43 @@
+---
+# libguestfs-tools provides virt-customize. On Proxmox 9 it needs dhcpcd-base for
+# network access. fail_on_autoremove stops apt from removing Proxmox packages.
+- name: Install image tools on Proxmox
+  ansible.builtin.apt:
+    name: [7zip, libguestfs-tools, dhcpcd-base]
+    state: present
+    update_cache: true
+    fail_on_autoremove: true
+  when: build_template
+
+- name: Extract the Kali Linux image
+  ansible.builtin.shell: |
+    set -e
+    rm -rf .kali-extract
+    7z x -y -o.kali-extract {{ kali_archive | quote }}
+    mv .kali-extract/*.qcow2 {{ kali_image_path | quote }}
+    rm -rf .kali-extract
+  args:
+    chdir: "{{ pve_iso_dir }}"
+    creates: "{{ kali_image_path }}"
+  when: build_template
+
+- name: Extract the OPNsense ISO
+  ansible.builtin.shell: |
+    set -e
+    bunzip2 -c {{ opnsense_iso | quote }}.bz2 > {{ opnsense_iso | quote }}.part
+    mv {{ opnsense_iso | quote }}.part {{ opnsense_iso | quote }}
+  args:
+    chdir: "{{ pve_iso_dir }}"
+    creates: "{{ pve_iso_dir }}/{{ opnsense_iso }}"
+
+- name: List the ISO images Proxmox can see
+  ansible.builtin.command:
+    argv: [pvesm, list, "{{ pve_storage_iso }}", --content, iso]
+  register: iso_list
+  changed_when: false
+
+- name: Check that Proxmox can see the OPNsense ISO
+  ansible.builtin.assert:
+    that: (pve_storage_iso ~ ':iso/' ~ opnsense_iso) in iso_list.stdout
+    fail_msg: "Storage '{{ pve_storage_iso }}' does not show {{ opnsense_iso }}. Check that pve_iso_dir is the ISO directory of that storage."
+    quiet: true

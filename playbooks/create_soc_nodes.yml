@@ -1,0 +1,20 @@
+---
+- name: Create SOC Nodes on Proxmox
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
+  roles:
+    - role: ../roles/clone_vm
+    - role: ../roles/start_vm
+      vars:
+        vm: kali-setup
+        vm_id: "{{ setup_vmid }}"
+
+- name: Configure Setup Node
+  hosts: setup
+  become: true
+  gather_facts: false
+  roles:
+    - role: ../roles/configure_setup_node

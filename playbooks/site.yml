@@ -1,0 +1,21 @@
+---
+# Run from the project folder:
+#   ansible-playbook -i inventory/inventory.ini playbooks/site.yml --ask-vault-pass
+
+- name: Check settings and Proxmox
+  import_playbook: preflight.yml
+
+- name: Choose Deployment Type
+  import_playbook: soc_deployment_config.yml
+
+- name: Set up Environment
+  import_playbook: initial_setup.yml
+
+- name: Create SOC Nodes
+  import_playbook: create_soc_nodes.yml
+
+- name: Set up PROTECT Node
+  import_playbook: byzantium.yml
+
+# The DETECT, SUPPORT, IDENTIFY and RESPOND playbooks will be added here as they
+# are published.

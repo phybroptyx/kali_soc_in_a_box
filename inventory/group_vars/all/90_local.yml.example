@@ -5,6 +5,8 @@
 pve_node: pve-kali-soc
 pve_storage_vm: local-lvm
 pve_storage_iso: local
+# Must be the directory of pve_storage_iso. For other directory or NFS storage it
+# is usually /mnt/pve/STORAGE_ID/template/iso.
 pve_iso_dir: /var/lib/vz/template/iso
 
 soc_bridge: vmbr1

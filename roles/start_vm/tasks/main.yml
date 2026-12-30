@@ -1,0 +1,12 @@
+---
+# Needs: vm (name) and vm_id
+- name: "Check whether {{ vm }} is running"
+  ansible.builtin.command:
+    argv: [qm, status, "{{ vm_id }}"]
+  register: vm_status
+  changed_when: false
+
+- name: "Power up {{ vm }}"
+  ansible.builtin.command:
+    argv: [qm, start, "{{ vm_id }}"]
+  when: "'running' not in vm_status.stdout"

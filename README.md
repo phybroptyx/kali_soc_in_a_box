@@ -2,7 +2,7 @@
 
 An enhanced, Ansible-driven solution for deploying a comprehensive Security Operations Center (SOC) using Kali Linux. This project aims to simplify and modernize SOC deployment, addressing the limitations found in previous solutions like [Kali Purple](https://gitlab.com/kalilinux/kali-purple/documentation).
 
-> **Status:** This branch currently contains documentation and configuration templates only. The playbooks and roles are being published in stages, so the SOC cannot be deployed from this branch yet.
+> **Status:** In progress. The playbooks currently create the VMs and set up the setup node (kali-setup) and firewall (byzantium). The software for the other nodes is being published in stages, so this is not a working SOC yet.
 
 ## 🚀 Project Overview
 
@@ -36,6 +36,7 @@ Before deploying, make sure you have:
 
 - A server running Proxmox (min 8 cores, 64GB RAM, 1TB HDD).  This project is built with Proxmox version 9.3.1
     * (currently working to reduce the system requirements)
+    * The 4-node deployment allocates 68 GB RAM, including 20 GB for kali-setup, which can be shut down after setup. Disks can grow to 3 TB, so use thin-provisioned storage.
 - **Ansible** installed (instructions [included](kali-soc-phoenix_installation.md) for building the Ansible Control Node)
 - Internet access
     * Air-gapped solution requires Internet access to build the local package/image repositories
@@ -89,11 +90,19 @@ RESPOND Master Node (kali-eminence)
 ## ⚙️ Installation
 
 1. Build the Ansible Control Node, onboard Proxmox and create the SOC networks by following the [kali-soc-phoenix guide](kali-soc-phoenix_installation.md).
-2. Finish with the guide's Project Setup section, which clones this repository and creates your inventory, lab settings and encrypted secrets.
+2. Finish with the guide's Project Setup section, which clones this repository, creates your settings and starts the deployment.
+3. When the deployment pauses, follow the [byzantium guide](byzantium_installation.md) to install the firewall.
 
 ## 🛠️ Usage
 
-Deployment instructions will be added here when the playbooks are published.
+Run these from the project folder on kali-soc-phoenix:
+
+| Command | Purpose |
+|---|---|
+| `ansible-playbook -i inventory/inventory.ini playbooks/preflight.yml --ask-vault-pass` | Check settings and Proxmox without changing anything |
+| `ansible-playbook -i inventory/inventory.ini playbooks/site.yml --ask-vault-pass` | Build the environment, or continue an interrupted build |
+
+Existing VMs are never changed or deleted once they are complete. To rebuild one, delete it in Proxmox and run `site.yml` again.
 
 ## 🧩 Configuration
 
@@ -101,8 +110,9 @@ Deployment instructions will be added here when the playbooks are published.
 |---|---|---|
 | `inventory/inventory.ini` | IP addresses of Proxmox and the SOC nodes | No |
 | `inventory/group_vars/all/10_defaults.yml` | Project defaults and software versions | Yes |
+| `inventory/group_vars/all/20_nodes.yml` | VM IDs, sizes and addresses | Yes |
 | `inventory/group_vars/all/90_local.yml` | Your Proxmox node, storage and bridges; overrides the defaults | No |
-| `inventory/group_vars/all/vault.yml` | API token and passwords, encrypted with Ansible Vault | No |
+| `inventory/group_vars/all/vault.yml` | Passwords and API token, encrypted with Ansible Vault | No |
 
 Create the three untracked files from the templates beside them. The Project Setup section of the [guide](kali-soc-phoenix_installation.md) has the commands.
 
@@ -111,16 +121,20 @@ Create the three untracked files from the templates beside them. The Project Set
 ```text
 kali_soc_in_a_box/
 ├── ansible.cfg                          Ansible settings
+├── byzantium_installation.md            Firewall guide
 ├── group_vars/                          Holds the generated global_vars.yml
 ├── images/                              Architecture diagram
 ├── inventory/
 │   ├── inventory_template.ini           Copy to inventory.ini
 │   └── group_vars/all/
 │       ├── 10_defaults.yml              Project defaults
+│       ├── 20_nodes.yml                 VM IDs, sizes and addresses
 │       ├── 90_local.yml.example         Copy to 90_local.yml
 │       └── vault.yml.example            Copy to vault.yml and encrypt
 ├── kali-soc-phoenix/_images/            Screenshots for the guide
 ├── kali-soc-phoenix_installation.md     Ansible Control Node guide
+├── playbooks/                           Start with site.yml
+├── roles/                               Roles used by the playbooks
 ├── templates/global_vars.j2             Template for global_vars.yml
 ├── LICENSE
 └── tools.xlsx                           Kali Purple tool list (upstream)

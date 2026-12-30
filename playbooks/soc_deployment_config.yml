@@ -1,0 +1,108 @@
+---
+- name: Prompt for SOC Deployment Type
+  hosts: localhost
+  gather_facts: false
+  vars_prompt:
+    - name: soc_deployment_type
+      prompt: |
+        Select type of SOC deployment:
+
+        1 - Kali SOC v1.0 (Traditional 4-node deployment)
+
+          VIRTUAL RESOURCES:  22 CPUs, 68 GB RAM, 3 TB HDD (includes kali-setup)
+
+            NODES:
+              byzantium (PROTECT): 4 CPU, 4 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 6 CPU, 16 GB RAM, 512 GB HDD
+
+                                 INTERNET
+                                    |
+                                byzantium
+                                    |
+                    -------------------------------
+                    |               |             |
+                kali-violet   kali-purple   kali-eminence
+                              ( OPERATIONS )
+
+
+        2 - (FUTURE) Kali SOC 2.0 (5-node deployment)
+
+          VIRTUAL RESOURCES:  26 CPUs, 72 GB RAM, 3.5 TB HDD (includes kali-setup)
+
+            NODES:
+              byzantium (PROTECT): 4 CPU, 4 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 6 CPU, 16 GB RAM, 512 GB HDD
+              kali-royal (RESPOND): 4 CPU, 4 GB RAM, 512 GB HDD
+
+                                 INTERNET
+                                    |
+        kali-royal ------------ byzantium
+         ( DMZ )                    |
+                    -------------------------------
+                    |               |             |
+                kali-violet   kali-purple   kali-eminence
+                              ( OPERATIONS )
+
+
+        3 - (FUTURE) Kali SOC 3.0 (8-node offline deployment)
+
+          VIRTUAL RESOURCES:  46 CPUs, 96 GB RAM, 4.75 TB HDD (includes kali-setup)
+
+            NODES:
+              byzantium (PROTECT): 4 CPU, 4 GB RAM, 128 GB HDD
+              kali-violet (IDENTIFY): 4 CPU, 8 GB RAM, 128 GB HDD
+              kali-purple (DETECT): 4 CPU, 20 GB RAM, 2 TB HDD
+              kali-eminence (RESPOND): 6 CPU, 16 GB RAM, 512 GB HDD
+              kali-royal (RESPOND): 4 CPU, 4 GB RAM, 512 GB HDD
+              kali-plum (Docker Repository/Docker Control Node): 4 CPU, 4 GB RAM, 256 GB HDD
+              kali-amethyst (APT Mirror): 8 CPU, 4 GB RAM, 512 GB HDD
+              kali-indigo (SOC Services Node): 8 CPU, 16 GB RAM, 512 GB HDD
+
+                                    X
+                                    |
+        kali-royal ------------ byzantium -----------------------------------------------
+         ( DMZ )                    |                                                   |
+                    -------------------------------                       ---------------------------
+                    |               |             |                       |             |           |
+                kali-violet   kali-purple   kali-eminence           kali-amethyst   kali-plum   kali-indigo
+                              ( OPERATIONS )                                      ( SUPPORT )
+
+      private: no
+      default: "1"
+
+  tasks:
+
+    - name: Validate SOC deployment selection
+      ansible.builtin.fail:
+        msg: "Invalid SOC deployment selection '{{ soc_deployment_type }}'. Please enter 1, 2, or 3."
+      when: soc_deployment_type | string not in ['1', '2', '3']
+
+    - name: Set node list and deployment type based on selection
+      ansible.builtin.set_fact:
+        soc_nodes: "{{ node_lists[soc_deployment_type | string] }}"
+        deployment_type: "{{ type_names[soc_deployment_type | string] }}"
+      vars:
+        node_lists:
+          '1': [kali-setup, byzantium, kali-violet, kali-purple, kali-eminence]
+          '2': [kali-setup, byzantium, kali-violet, kali-purple, kali-eminence, kali-royal]
+          '3': [kali-setup, byzantium, kali-violet, kali-purple, kali-eminence, kali-royal, kali-plum, kali-amethyst, kali-indigo]
+        type_names:
+          '1': Kali SOC v1.0 (Traditional 4-node)
+          '2': Kali SOC v2.0 (5-node)
+          '3': Kali SOC v3.0 Offline (8-node)
+
+    - name: Save the selection for the other playbooks
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/global_vars.j2"
+        dest: "{{ playbook_dir }}/../group_vars/global_vars.yml"
+        mode: '0644'
+
+    - name: Display selected SOC deployment details
+      ansible.builtin.debug:
+        msg:
+          - "Selected deployment type: {{ deployment_type }}"
+          - "Nodes to deploy: {{ soc_nodes | join(', ') }}"
