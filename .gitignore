@@ -1,1 +1,21 @@
+# Local inventory (copy inventory_template.ini to inventory.ini)
 inventory/inventory.ini
+
+# Lab-specific settings and secrets (copy the .example files next to them)
+inventory/group_vars/all/90_local.yml
+inventory/group_vars/all/vault.yml
+.vault_pass*
+
+# Generated at run time
+generated_keys/
+group_vars/global_vars.yml
+*.retry
+
+# Firewall exports contain private keys and password hashes
+config-*.xml
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
