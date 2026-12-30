@@ -1,6 +1,6 @@
 # 1 - Build: Ansible Control Node (kali-soc-phoenix)
 
-On this page, we will build the build/configuration engine of this environment:  the Ansible Control Node (ACN), named kali-phoenix.  When complete, this node contain the logic that will deploy the rest of the SOC environment.
+On this page, we will build the build/configuration engine of this environment:  the Ansible Control Node (ACN), named kali-soc-phoenix.  When complete, this node will contain the logic that will deploy the rest of the SOC environment.
 
 **NOTE:  Any passwords identified in these instructions are suggestions for a lab environment.  Choose passwords that conform to your own security requirements.**
 
@@ -116,7 +116,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
 2. **In the console, enter the following command to create and edit setup.sh:**
 
-        nano setup.sh
+        nano /root/setup.sh
 
 3. **Paste the following into the console (replace IP_ADDRESS with the IP address(s) of your Proxmox node in the inventory generation section below; duplicate the line for more Proxmox servers):**
 
@@ -157,18 +157,18 @@ On this page, we will build the build/configuration engine of this environment: 
         echo interpreter_python=auto_silent >> /home/ansible/Ansible/ansible.cfg
         echo host_key_checking=False >> /home/ansible/Ansible/ansible.cfg
         
-        mv *.yml /home/ansible/Ansible/
+        mv /root/pve_install_proxmoxer.yml /root/proxmox_onboard.yml /home/ansible/Ansible/
         chown -R ansible:ansible /home/ansible/Ansible
 
 4. **Press Ctrl + X, Y, then ENTER to save and exit the Nano editor.**
 
 5. **Change the permission of the setup.sh script using the following command:**
 
-        chmod +x ./setup.sh
+        chmod +x /root/setup.sh
 
-6. **Enter the following command to create and edit pve_install_proxmoxer.yml file:**
+6. **Enter the following command to create and edit the pve_install_proxmoxer.yml file (setup.sh moves it into place in step 12):**
 
-        nano /home/ansible/Ansible/pve_install_proxmoxer.yml
+        nano /root/pve_install_proxmoxer.yml
 
 7. **Paste the following into the console:**
 
@@ -193,9 +193,9 @@ On this page, we will build the build/configuration engine of this environment: 
 
 8. **Press Ctrl + X, Y, then ENTER to save and exit the Nano editor.**
 
-9. **Enter the following command to create and edit proxmox_onboard.yml file:**
+9. **Enter the following command to create and edit the proxmox_onboard.yml file (setup.sh moves it into place in step 12):**
 
-        nano /home/ansible/Ansible/proxmox_onboard.yml
+        nano /root/proxmox_onboard.yml
 
 10. **Paste the following into the console:**
 
@@ -245,7 +245,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
 12. **Execute the setup script by issuing the command:**
 
-        ./setup.sh
+        /root/setup.sh
 
 **(a)  Use '<u>P@ssw0rd</u>' for the '<u>ansible</u>' user account password.**
 
@@ -277,7 +277,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
         ssh-keygen -t ed25519 -f ~/.ssh/ansible_proxmox -N ""
 
-![](kali-soc-phoenix/_images/proxmox-onboarding/3-ssh-key.png)
+<!-- Screenshot to be added: kali-soc-phoenix/_images/proxmox-onboarding/3-ssh-key.png -->
 
 4. **Issue the following command to insert the newly generated SSH key into the Proxmox Onboarding playbook:**
 
@@ -287,13 +287,13 @@ On this page, we will build the build/configuration engine of this environment: 
 
         ansible-playbook proxmox_onboard.yml -i inventory.yml -u root -k
 
-![](kali-soc-phoenix/_images/proxmox-onboarding/5-onboard-playbook.png)
+<!-- Screenshot to be added: kali-soc-phoenix/_images/proxmox-onboarding/5-onboard-playbook.png -->
 
 6. **Execute pve_install_proxmoxer.yml playbook as Proxmox ansible user:**
 
         ansible-playbook pve_install_proxmoxer.yml -i inventory.yml -u ansible --private-key ~/.ssh/ansible_proxmox
 
-![](kali-soc-phoenix/_images/proxmox-onboarding/6-proxmoxer-playbook.png)
+<!-- Screenshot to be added: kali-soc-phoenix/_images/proxmox-onboarding/6-proxmoxer-playbook.png -->
 
 </details>
 <details>
@@ -307,11 +307,11 @@ On this page, we will build the build/configuration engine of this environment: 
 
 ![](kali-soc-phoenix/_images/proxmox-networking/2-kali-soc-ovs-bridge.png)
 
-3. **Create a new OVS IntPort named "vlan253".  Ensure the OVS Bridge from step 4 is set in the "OVS Bridge" field.  VLAN tag should be 253.  Enter "SOC Operations Network" in the "Comment" field.  Click "Create."**
+3. **Create a new OVS IntPort named "vlan253".  Ensure the OVS Bridge from step 2 is set in the "OVS Bridge" field.  VLAN tag should be 253.  Enter "SOC Operations Network" in the "Comment" field.  Click "Create."**
 
 ![](kali-soc-phoenix/_images/proxmox-networking/3-ovs-lan-soc-operations.png)
 
-4. **Repeat step 5 for the following networks:**
+4. **Repeat step 3 for the following networks:**
 
 **(a)  SOC Support Network (vlan200)**
 
@@ -328,8 +328,41 @@ On this page, we will build the build/configuration engine of this environment: 
 ![](kali-soc-phoenix/_images/proxmox-networking/5-soc-networks.png)
 
 </details>
+<details>
+<summary><h2>Project Setup</h2></summary>
+
+1. **Log into kali-soc-phoenix as the Ansible user (ansible) and clone the project.  The playbooks expect this exact location:**
+
+        cd ~/Ansible
+        git clone -b 2027 https://github.com/phybroptyx/kali_soc_in_a_box.git
+        cd kali_soc_in_a_box
+
+2. **Create your inventory from the template:**
+
+        cp inventory/inventory_template.ini inventory/inventory.ini
+        nano inventory/inventory.ini
+
+    **On each line you need, replace the whole placeholder, including the semicolon, with the IP address.  Start with NODE1_IP, your Proxmox server.  For the SOC nodes, use the default addresses shown.**
+
+3. **Create your lab settings.  Set the Proxmox node name, storage and bridges to match your server:**
+
+        cp inventory/group_vars/all/90_local.yml.example inventory/group_vars/all/90_local.yml
+        nano inventory/group_vars/all/90_local.yml
+
+4. **Create your secrets file.  Enter the API token secret you saved earlier, choose the passwords, then encrypt the file:**
+
+        cp inventory/group_vars/all/vault.yml.example inventory/group_vars/all/vault.yml
+        nano inventory/group_vars/all/vault.yml
+        ansible-vault encrypt inventory/group_vars/all/vault.yml
+
+5. **Confirm that your settings load (enter the vault password when prompted).  "pve_host" should show your Proxmox IP address:**
+
+        ansible localhost -i inventory/inventory.ini -m debug -a "var=pve_host" --ask-vault-pass
+
+**NOTE:  The playbooks and roles are not published on this branch yet.  Until they are, this is the last step.**
+
+</details>
 
 ---
-<div align="center">
-| [Previous Section: 8 - Kali Purple](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/_documentation/8%20-%20Kali%20Purple.md) | [Table of Contents](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/README.md) | [Next Section: 10 - Configure: IDENTIFY Node](https://gitlab.com/phybroptyx/vsphere-kali-purple-soc-in-a-box/-/blob/main/_documentation/10%20-%20Configure%20IDENTIFY%20Node.md) |
-</div>
+
+[Back to the README](README.md)
