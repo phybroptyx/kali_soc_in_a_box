@@ -1,0 +1,12 @@
+---
+# Settings for your own lab. Copy this file to 90_local.yml, which Git ignores,
+# then keep only the lines you need to change. See 10_defaults.yml for the rest.
+
+pve_node: pve-kali-soc
+pve_storage_vm: local-lvm
+pve_storage_iso: local
+pve_iso_dir: /var/lib/vz/template/iso
+
+soc_bridge: vmbr1
+wan_bridge: vmbr0
+wan_vlan: ""
