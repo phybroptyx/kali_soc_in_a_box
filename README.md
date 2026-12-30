@@ -89,7 +89,7 @@ RESPOND Master Node (kali-eminence)
 
 ## ⚙️ Installation
 
-1. Build the Ansible Control Node, onboard Proxmox and create the SOC networks by following the [kali-soc-phoenix guide](kali-soc-phoenix_installation.md).
+1. Create the SOC networks, build the Ansible Control Node and onboard Proxmox by following the [kali-soc-phoenix guide](kali-soc-phoenix_installation.md).
 2. Finish with the guide's Project Setup section, which clones this repository, creates your settings and starts the deployment.
 3. When the deployment pauses, follow the [byzantium guide](byzantium_installation.md) to install the firewall.
 

@@ -49,6 +49,42 @@ On this page, we will build the build/configuration engine of this environment: 
 
 </details>
 <details>
+<summary><h2>Proxmox Networking</h2></summary>
+
+**Before you start, install Open vSwitch on the Proxmox server.  The bridge below needs it.  Select your node, open "Shell", and enter:**
+
+        apt update; apt install openvswitch-switch -y
+
+1. **In the Proxmox interface, under the Nodes folder, select your node, then select "Network".  Take note of the interface that has an IP address assigned (most likely the Linux bridge vmbr0).  This interface will provide connected virtual machines and containers access to the Internet by default.**
+
+![](kali-soc-phoenix/_images/proxmox-networking/1-default-bridge.png)
+
+2. **Create a new OVS Bridge (e.g. vmbr1).  Give it a comment, such as "Kali SOC Bridge".  Do not configure any IP information here.  Ensure Autostart is selected.  Click "Create".**
+
+![](kali-soc-phoenix/_images/proxmox-networking/2-kali-soc-ovs-bridge.png)
+
+3. **Create a new OVS IntPort named "vlan253".  Ensure the OVS Bridge from step 2 is set in the "OVS Bridge" field.  VLAN tag should be 253.  Enter "SOC Operations Network" in the "Comment" field.  Click "Create."**
+
+![](kali-soc-phoenix/_images/proxmox-networking/3-ovs-lan-soc-operations.png)
+
+4. **Repeat step 3 for the following networks:**
+
+**(a)  SOC Support Network (vlan200)**
+
+**(b)  SOC Development/Testing Network (vlan110)**
+
+**(c)  SOC Analysis Network (vlan10)**
+
+**(d)  SOC DMZ Network (vlan30)**
+
+**(e)  Management (vlan100)**
+
+5. **Review the new network layout and click "Apply Configuration" to create the VLANs.**
+
+![](kali-soc-phoenix/_images/proxmox-networking/5-soc-networks.png)
+
+</details>
+<details>
 <summary><h2>Ansible Control Node (ACN) Creation</h2></summary>
 
 1. **In the Proxmox web interface, under the Storage folder, select your local ISO storage volume ("local" by default), then select "CT Templates".  Click the "Templates" button in the center of the screen.**
@@ -110,7 +146,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/7-add-network-interface-to-lxc.png)
 
-8. **Configure the new interface name as "eth1", set the bridge to "vmbr1", and the IP address to "10.10.10.35/24", with no default gateway.  Click "OK" to confirm.**
+8. **Configure the new interface name as "eth1", set the bridge to "vmbr1", and the IP address to "10.10.10.35/24", with no default gateway.  Click "Add" to confirm.**
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/8-second-network-interface-configuration.png)
 
@@ -306,48 +342,6 @@ On this page, we will build the build/configuration engine of this environment: 
         ansible-playbook pve_install_proxmoxer.yml -i inventory.yml -u ansible --private-key ~/.ssh/ansible_proxmox
 
 <!-- Screenshot to be added: kali-soc-phoenix/_images/proxmox-onboarding/6-proxmoxer-playbook.png -->
-
-</details>
-<details>
-<summary><h2>Proxmox Networking</h2></summary>
-
-1. **In the Proxmox interface, under the Nodes folder, select your node, then select "Network".  Take note of the interface that has an IP address assigned (most likely the Linux bridge vmbr0).  This interface will provide connected virtual machines and containers access to the Internet by default.**
-
-![](kali-soc-phoenix/_images/proxmox-networking/1-default-bridge.png)
-
-2. **Create a new OVS Bridge (e.g. vmbr1).  Give it a comment, such as "Kali SOC Bridge".  Do not configure any IP information here.  Ensure Autostart is selected.  Click "Create".**
-
-![](kali-soc-phoenix/_images/proxmox-networking/2-kali-soc-ovs-bridge.png)
-
-3. **Create a new OVS IntPort named "vlan253".  Ensure the OVS Bridge from step 2 is set in the "OVS Bridge" field.  VLAN tag should be 253.  Enter "SOC Operations Network" in the "Comment" field.  Click "Create."**
-
-![](kali-soc-phoenix/_images/proxmox-networking/3-ovs-lan-soc-operations.png)
-
-4. **Repeat step 3 for the following networks:**
-
-**(a)  SOC Support Network (vlan200)**
-
-**(b)  SOC Development/Testing Network (vlan110)**
-
-**(c)  SOC Analysis Network (vlan10)**
-
-**(d)  SOC DMZ Network (vlan30)**
-
-**(e)  Management (vlan100)**
-
-5. **Review the new network layout and click "Apply Configuration" to create the VLANs.**
-
-![](kali-soc-phoenix/_images/proxmox-networking/5-soc-networks.png)
-
-6. **Connect the control node to the management network.  It needs this to reach the SOC before the firewall exists.  Select the kali-soc-phoenix container, then "Network", and click "Add".  Enter the following, then click "Create":**
-
-    | Field | Value |
-    |---|---|
-    | Name | eth1 |
-    | Bridge | vmbr1 (the bridge from step 2) |
-    | VLAN Tag | no VLAN |
-    | IPv4 | Static, 10.10.10.35/24 |
-    | Gateway (IPv4) | leave blank |
 
 </details>
 <details>

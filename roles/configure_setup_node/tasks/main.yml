@@ -1,6 +1,6 @@
 ---
 # This runs before the firewall exists, so the control node needs its own address
-# on the management network. See "Proxmox Networking" in the guide.
+# on the management network. See "Ansible Control Node (ACN) Creation" in the guide.
 - name: Wait for kali-setup to answer over SSH (up to 10 minutes)
   ansible.builtin.wait_for_connection:
     timeout: 600
