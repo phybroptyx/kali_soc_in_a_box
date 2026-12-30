@@ -94,7 +94,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/4g-lxc-dns-tab.png)
 
-**(h)  On the Confirm tab, review the settings, ensure that "Start after created" is checked, and click "Finish."**
+**(h)  On the Confirm tab, review the settings, ensure that "Start after created" is unchecked, and click "Finish."**
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/4h-lxc-confirm-tab.png)
 
@@ -105,6 +105,18 @@ On this page, we will build the build/configuration engine of this environment: 
 6. **At this point, a new folder appears (if in Folder View) named "LXC Container", with kali-soc-phoenix within.  Select the new container in the left pane, and you can see its resources.**
 
 ![](kali-soc-phoenix/_images/ansible-control-node-setup/6-kali-phoenix-lxc-container.png)
+
+7. **In the right pane, select "Network" and click "Add" to add a second network interface.**
+
+![](kali-soc-phoenix/_images/ansible-control-node-setup/7-add-network-interface-to-lxc.png)
+
+8. **Configure the new interface name as "eth1", set the bridge to "vmbr1", and the IP address to "10.10.10.35/24", with no default gateway.  Click "OK" to confirm.**
+
+![](kali-soc-phoenix/_images/ansible-control-node-setup/8-second-network-interface-configuration.png)
+
+9. **In the left pane, right-click "1001 (kali-soc-phoenix)" and select "Start" to power on the container.**
+
+![](kali-soc-phoenix/_images/ansible-control-node-setup/9-power-on-lxc.png)
 
 </details>
 <details>
