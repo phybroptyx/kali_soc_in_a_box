@@ -14,9 +14,10 @@ The playbook has started byzantium from the installer ISO.
 1. In Proxmox, open the console of **byzantium** and wait for the login prompt.
 2. Log in as `installer` with the password `opnsense`.
 3. Accept the default keymap, choose an installation type (UFS or ZFS) and select the 128 GB disk.
-4. Set the root password when asked.  Use the value of `vault_opnsense_root_password` from your vault:  Part 2 sets the same one.
-5. Complete the installation and **power the VM off**.  If the installer only offers a reboot, use **Shutdown** or **Stop** in Proxmox once the restart begins.
-6. Return to the playbook and press ENTER.
+4. Accept the default 8 GB swap partition.  Confirm the installation on the chosen 128 GB disk.
+5. Set the root password when asked.  Use the value of `vault_opnsense_root_password` from your vault:  Part 2 sets the same one.
+6. Complete the installation and **power the VM off**.  If the installer only offers a reboot, use **Shutdown** or **Stop** in Proxmox once the restart begins.
+7. Return to the playbook and press ENTER.
 
 The playbook removes the ISO and starts byzantium from its disk.
 
