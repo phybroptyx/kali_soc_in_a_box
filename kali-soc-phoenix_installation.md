@@ -192,7 +192,7 @@ On this page, we will build the build/configuration engine of this environment: 
 
         mkdir -p /home/ansible/Ansible/files; cd /home/ansible/Ansible
         echo "ansible ALL=(ALL) NOPASSWD: ALL" > /home/ansible/Ansible/files/sudoer_ansible
-        ansible-galaxy collection install community.general --upgrade
+        # ansible-galaxy collection install community.general --upgrade
 
         # Generate Ansible Inventory
         
