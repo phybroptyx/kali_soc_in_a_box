@@ -47,7 +47,7 @@ Before deploying, make sure you have:
 - Serves as the Ansible Control Node for SOC deployment (not included in SOC operations)
 - Debian Linux 13 (Trixie) operating system
 
-PROTECT Node (byzantium)
+[PROTECT Node (byzantium)](byzantium_installation.md)
 - Serves as the SOC gateway
 - OPNsense 26.7 "Xenial Xenops" firewall operating system
 
