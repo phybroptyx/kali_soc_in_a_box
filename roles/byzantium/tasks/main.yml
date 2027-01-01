@@ -57,12 +57,56 @@
   become: false
   failed_when: false
 
-- name: Wait for the user to configure OPNsense
-  ansible.builtin.pause:
-    prompt: |
-      Follow "Part 2: Configure OPNsense" in byzantium_installation.md.
-      Press ENTER when the firewall has restarted with the restored settings
+- name: Prepare the firewall settings
   when: firewall_ready.status | default(-1) != 200
+  block:
+
+    - name: Hash the OPNsense root password
+      ansible.builtin.command:
+        cmd: openssl passwd -6 -stdin
+        stdin: "{{ opnsense_root_password }}"
+      register: opnsense_hash
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      no_log: true
+
+    - name: Ensure the folder for generated settings exists
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../generated_config"
+        state: directory
+        mode: '0700'
+      delegate_to: localhost
+      become: false
+
+    - name: Write the firewall settings on the control node
+      ansible.builtin.template:
+        src: byzantium-settings.xml.j2
+        dest: "{{ playbook_dir }}/../generated_config/byzantium-settings.xml"
+        mode: '0600'
+      vars:
+        opnsense_root_hash: "{{ opnsense_hash.stdout }}"
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+    - name: Copy the firewall settings to the operator console
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../generated_config/byzantium-settings.xml"
+        dest: "/home/{{ operator_user }}/Desktop/byzantium-settings.xml"
+        owner: "{{ operator_user }}"
+        group: "{{ operator_user }}"
+        mode: '0600'
+      delegate_to: "{{ vm_nodes['kali-operator-1'].ip }}"
+      no_log: true
+      when: "'kali-operator-1' in soc_nodes"
+
+    - name: Wait for the user to configure OPNsense
+      ansible.builtin.pause:
+        prompt: |
+          Follow "Part 2: Configure OPNsense" in byzantium_installation.md, using
+          {{ 'kali-operator-1' if 'kali-operator-1' in soc_nodes else 'your own computer and an SSH tunnel' }}.
+          Press ENTER when the firewall has restarted with the restored settings
 
 - name: "Check that the firewall answers on port 8443 (waits up to 5 minutes)"
   ansible.builtin.uri: *firewall_check
@@ -72,3 +116,19 @@
   until: firewall_final.status | default(-1) == 200
   retries: 30
   delay: 10
+
+- name: Remove the firewall settings from the control node
+  ansible.builtin.file:
+    path: "{{ playbook_dir }}/../generated_config/byzantium-settings.xml"
+    state: absent
+  delegate_to: localhost
+  become: false
+
+- name: Remove the firewall settings from the operator console
+  ansible.builtin.file:
+    path: "/home/{{ operator_user }}/Desktop/byzantium-settings.xml"
+    state: absent
+  delegate_to: "{{ vm_nodes['kali-operator-1'].ip }}"
+  when:
+    - "'kali-operator-1' in soc_nodes"
+    - firewall_ready.status | default(-1) != 200

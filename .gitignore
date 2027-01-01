@@ -19,3 +19,6 @@ config-*.xml
 .idea/
 *.swp
 .DS_Store
+
+# Firewall settings prepared for the restore (contain a password hash)
+generated_config/

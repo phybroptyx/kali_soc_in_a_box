@@ -194,6 +194,12 @@ On this page, we will build the build/configuration engine of this environment: 
         echo "ansible ALL=(ALL) NOPASSWD: ALL" > /home/ansible/Ansible/files/sudoer_ansible
         # ansible-galaxy collection install community.general --upgrade
 
+        # Route the SOC networks through the byzantium firewall
+
+        printf '%s\n' '[Unit]' 'Description=Routes to the Kali SOC networks' 'Wants=network-online.target' 'After=network-online.target' '' '[Service]' 'Type=oneshot' 'RemainAfterExit=yes' 'ExecStart=ip route replace 192.168.253.0/24 via 10.10.10.1' 'ExecStart=ip route replace 192.168.200.0/24 via 10.10.10.1' 'ExecStart=ip route replace 10.20.30.0/24 via 10.10.10.1' '' '[Install]' 'WantedBy=multi-user.target' > /etc/systemd/system/soc-routes.service
+        systemctl daemon-reload
+        systemctl enable --now soc-routes.service
+
         # Generate Ansible Inventory
         
         echo [pve] > /home/ansible/Ansible/inventory.yml
@@ -358,9 +364,9 @@ On this page, we will build the build/configuration engine of this environment: 
         cp inventory/inventory_template.ini inventory/inventory.ini
         nano inventory/inventory.ini
 
-    **On each line you need, replace the whole placeholder, including the semicolon, with the IP address.  NODE1_IP (your Proxmox server) and SETUP_IP are required.  For the SOC nodes, use the default addresses shown.**
+    **Replace "; NODE1_IP", including the semicolon, with the IP address of your Proxmox server.  The SOC addresses are already filled in.**
 
-3. **Create your lab settings.  Set the Proxmox node name, storage and bridges to match your server:**
+3. **Create your lab settings.  Set the Proxmox node name, storage and bridges to match your server.  This file is also where you can leave out the operator console (kali-operator-1) or change VM sizes:**
 
         cp inventory/group_vars/all/90_local.yml.example inventory/group_vars/all/90_local.yml
         nano inventory/group_vars/all/90_local.yml
@@ -385,7 +391,13 @@ On this page, we will build the build/configuration engine of this environment: 
 
     **If a run stops, fix the reported problem and run the same command again.  Finished VMs are left unchanged.**
 
-**NOTE:  This currently creates all the VMs and sets up kali-setup and byzantium.  The other nodes start as plain Kali VMs that are powered off.**
+8. **To delete the SOC later, including any snapshots, run the following.  It lists what it will delete and asks you to confirm.  The control node is kept:**
+
+        ansible-playbook -i inventory/inventory.ini playbooks/teardown.yml --ask-vault-pass
+
+**NOTE:  This currently creates all the VMs, sets up kali-operator-1 and byzantium, and starts and updates the other nodes.  Their SOC software is not installed yet.**
+
+**NOTE:  kali-soc-phoenix connects your own network to the SOC management network and can log in to every SOC system and to Proxmox.  Back it up, and keep it powered off when you are not using it.**
 
 </details>
 

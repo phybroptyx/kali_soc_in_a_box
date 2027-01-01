@@ -1,31 +1,26 @@
 ---
-# libguestfs-tools provides virt-customize. On Proxmox 9 it needs dhcpcd-base for
-# network access. fail_on_autoremove stops apt from removing Proxmox packages.
-- name: Install image tools on Proxmox
-  ansible.builtin.apt:
-    name: [7zip, libguestfs-tools, dhcpcd-base]
-    state: present
-    update_cache: true
-    fail_on_autoremove: true
-  when: build_template
+- name: Look for the OPNsense ISO
+  ansible.builtin.stat:
+    path: "{{ pve_iso_dir }}/{{ opnsense_iso }}"
+    get_checksum: false
+  register: opnsense_file
 
-- name: Extract the Kali Linux image
-  ansible.builtin.shell: |
-    set -e
-    rm -rf .kali-extract
-    7z x -y -o.kali-extract {{ kali_archive | quote }}
-    mv .kali-extract/*.qcow2 {{ kali_image_path | quote }}
-    rm -rf .kali-extract
-  args:
-    chdir: "{{ pve_iso_dir }}"
-    creates: "{{ kali_image_path }}"
-  when: build_template
+- name: Download the OPNsense ISO
+  ansible.builtin.get_url:
+    url: "{{ opnsense_url }}"
+    dest: "{{ pve_iso_dir }}/{{ opnsense_iso }}.bz2"
+    checksum: "{{ opnsense_checksum }}"
+    tmp_dest: "{{ pve_iso_dir }}"
+    timeout: 60
+    mode: '0644'
+  when: not opnsense_file.stat.exists
 
 - name: Extract the OPNsense ISO
   ansible.builtin.shell: |
     set -e
     bunzip2 -c {{ opnsense_iso | quote }}.bz2 > {{ opnsense_iso | quote }}.part
     mv {{ opnsense_iso | quote }}.part {{ opnsense_iso | quote }}
+    rm -f {{ opnsense_iso | quote }}.bz2
   args:
     chdir: "{{ pve_iso_dir }}"
     creates: "{{ pve_iso_dir }}/{{ opnsense_iso }}"

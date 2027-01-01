@@ -17,5 +17,8 @@
 - name: Set up PROTECT Node
   import_playbook: byzantium.yml
 
+- name: Update SOC Nodes
+  import_playbook: update_soc_nodes.yml
+
 # The DETECT, SUPPORT, IDENTIFY and RESPOND playbooks will be added here as they
 # are published.

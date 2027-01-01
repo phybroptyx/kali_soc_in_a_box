@@ -1,7 +1,7 @@
 ---
 # This runs before the firewall exists, so the control node needs its own address
 # on the management network. See "Ansible Control Node (ACN) Creation" in the guide.
-- name: Wait for kali-setup to answer over SSH (up to 10 minutes)
+- name: Wait for kali-operator-1 to answer over SSH (up to 10 minutes)
   ansible.builtin.wait_for_connection:
     timeout: 600
 
@@ -13,43 +13,11 @@
 
 - name: Ensure Kali user desktop directory exists
   ansible.builtin.file:
-    path: "/home/{{ setup_user }}/Desktop"
+    path: "/home/{{ operator_user }}/Desktop"
     state: directory
-    owner: "{{ setup_user }}"
-    group: "{{ setup_user }}"
+    owner: "{{ operator_user }}"
+    group: "{{ operator_user }}"
     mode: '0755'
-
-# Once the firewall is configured, its settings file is not copied again.
-- name: Check whether the firewall is already configured
-  ansible.builtin.uri:
-    url: "https://{{ firewall_lan_ip }}:8443/"
-    validate_certs: false
-    timeout: 5
-  register: firewall_ready
-  failed_when: false
-
-- name: Hash the OPNsense root password
-  ansible.builtin.command:
-    cmd: openssl passwd -6 -stdin
-    stdin: "{{ opnsense_root_password }}"
-  register: opnsense_hash
-  delegate_to: localhost
-  become: false
-  changed_when: false
-  no_log: true
-  when: firewall_ready.status | default(-1) != 200
-
-- name: Copy the firewall configuration to the desktop
-  ansible.builtin.template:
-    src: byzantium-settings.xml.j2
-    dest: "/home/{{ setup_user }}/Desktop/byzantium-settings.xml"
-    owner: "{{ setup_user }}"
-    group: "{{ setup_user }}"
-    mode: '0600'
-  vars:
-    opnsense_root_hash: "{{ opnsense_hash.stdout }}"
-  no_log: true
-  when: firewall_ready.status | default(-1) != 200
 
 - name: Set up DNS resolver configuration
   ansible.builtin.copy:
@@ -64,7 +32,7 @@
 
 - name: Create firewall desktop shortcuts
   ansible.builtin.copy:
-    dest: "/home/{{ setup_user }}/Desktop/{{ item.file }}.desktop"
+    dest: "/home/{{ operator_user }}/Desktop/{{ item.file }}.desktop"
     content: |
       [Desktop Entry]
       Version=1.0
@@ -73,8 +41,8 @@
       Comment={{ item.comment }}
       Icon=user-bookmarks
       URL={{ item.url }}
-    owner: "{{ setup_user }}"
-    group: "{{ setup_user }}"
+    owner: "{{ operator_user }}"
+    group: "{{ operator_user }}"
     mode: '0755'
   loop:
     - file: PROTECT

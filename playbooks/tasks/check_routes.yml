@@ -1,0 +1,19 @@
+---
+- name: Look up the route to each SOC network
+  ansible.builtin.command:
+    argv: [ip, route, get, "{{ item }}"]
+  loop: "{{ vm_nodes | dict2items | rejectattr('key', 'equalto', 'kali-operator-1') | map(attribute='value') | groupby('gateway') | map('last') | map('first') | map(attribute='ip') | list }}"
+  register: soc_routes
+  changed_when: false
+  failed_when: false
+
+- name: Check that the SOC networks are reached through the firewall
+  ansible.builtin.assert:
+    that: "('via ' ~ firewall_lan_ip ~ ' ') in item.stdout"
+    fail_msg: >-
+      There is no route to {{ item.item }} through {{ firewall_lan_ip }}. Create the
+      soc-routes service shown in the setup.sh step of kali-soc-phoenix_installation.md.
+    quiet: true
+  loop: "{{ soc_routes.results }}"
+  loop_control:
+    label: "{{ item.item }}"

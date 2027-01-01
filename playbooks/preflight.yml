@@ -9,22 +9,26 @@
       ansible.builtin.assert:
         that:
           - groups['node_1'] | default([]) | length == 1
-          - groups['setup'] | default([]) == [vm_definitions['kali-setup'].ip]
+          - not deploy_operator_console or groups['operators'] | default([]) == [vm_nodes['kali-operator-1'].ip]
+          - groups['soc_vms'] is defined
         fail_msg: >-
-          In inventory/inventory.ini, [node_1] needs your Proxmox IP address and
-          [setup] needs {{ vm_definitions['kali-setup'].ip }}.
+          inventory/inventory.ini is incomplete or from an older version. Copy
+          inventory_template.ini again and fill in your Proxmox IP address.
         quiet: true
 
     - name: Check the passwords used at this stage
       ansible.builtin.assert:
         that:
-          - setup_password not in ['', 'CHANGE_ME']
+          - vm_password not in ['', 'CHANGE_ME']
           - opnsense_root_password != 'CHANGE_ME'
           - opnsense_root_password | length >= 8
         fail_msg: >-
           Set vault_setup_password and vault_opnsense_root_password (8 or more
           characters) in inventory/group_vars/all/vault.yml.
         quiet: true
+
+    - name: Check the routes to the SOC networks
+      ansible.builtin.include_tasks: tasks/check_routes.yml
 
 - name: Check Proxmox
   hosts: node_1

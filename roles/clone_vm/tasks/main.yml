@@ -8,8 +8,13 @@
 
 - name: Check that the PROTECT Node VM ID is free
   ansible.builtin.assert:
-    that: "byzantium_config.stdout is search('(?m)^name: byzantium$')"
-    fail_msg: "VM {{ byzantium_vmid }} already exists and is not byzantium. Change byzantium_vmid in 90_local.yml."
+    that:
+      - "byzantium_config.stdout is search('(?m)^name: byzantium$')"
+      - "byzantium_config.stdout is search('(?m)^tags: .*' ~ project_tag)"
+    fail_msg: >-
+      VM {{ byzantium_vmid }} already exists, but it is not byzantium or comes from an
+      older version of this project. Delete it in Proxmox, or change byzantium_vmid
+      in 90_local.yml.
     quiet: true
   when: byzantium_config.rc == 0
 
@@ -35,7 +40,7 @@
       - --scsihw
       - virtio-scsi-pci
       - --scsi0
-      - "{{ pve_storage_vm }}:128"
+      - "{{ pve_storage_vm }}:64,discard=on"
       - --ide2
       - "{{ pve_storage_iso }}:iso/{{ opnsense_iso }},media=cdrom"
       - --boot
@@ -45,12 +50,12 @@
       - --ostype
       - other
       - --tags
-      - protect
+      - "protect,{{ project_tag }}"
   when: byzantium_config.rc != 0
 
-- name: Create the Kali VMs
+- name: Create the SOC VMs
   ansible.builtin.include_tasks: clone_vm.yml
-  loop: "{{ vm_definitions | dict2items | selectattr('key', 'in', soc_nodes) | list }}"
+  loop: "{{ vm_nodes | dict2items | selectattr('key', 'in', soc_nodes) | list }}"
   loop_control:
     loop_var: vm_item
     label: "{{ vm_item.key }}"

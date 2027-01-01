@@ -10,13 +10,13 @@
 - name: "Check that the VM ID is free ({{ vm_item.key }})"
   ansible.builtin.assert:
     that: "vm_config.stdout is search('(?m)^name: ' ~ vm_item.key ~ '$')"
-    fail_msg: "VM {{ vm_item.value.id }} already exists and is not {{ vm_item.key }}. Change its ID in vm_definitions."
+    fail_msg: "VM {{ vm_item.value.id }} already exists and is not {{ vm_item.key }}. Change its ID with vm_overrides in 90_local.yml."
     quiet: true
   when: vm_config.rc == 0
 
 - name: "Clone the template ({{ vm_item.key }})"
   ansible.builtin.command:
-    argv: [qm, clone, "{{ template_vmid }}", "{{ vm_item.value.id }}", --name, "{{ vm_item.key }}", --full, "0"]
+    argv: [qm, clone, "{{ kali_template_vmid if vm_item.key == 'kali-operator-1' else debian_template_vmid }}", "{{ vm_item.value.id }}", --name, "{{ vm_item.key }}", --full, "0"]
   when: vm_config.rc != 0
 
 - name: "Configure the VM ({{ vm_item.key }})"
@@ -51,4 +51,4 @@
 
     - name: "Tag the VM ({{ vm_item.key }})"
       ansible.builtin.command:
-        argv: [qm, set, "{{ vm_item.value.id }}", --tags, "{{ vm_item.value.tags | join(',') }}"]
+        argv: [qm, set, "{{ vm_item.value.id }}", --tags, "{{ (vm_item.value.tags + [project_tag]) | join(',') }}"]

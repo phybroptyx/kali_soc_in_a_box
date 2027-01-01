@@ -1,0 +1,29 @@
+---
+# Needs: template_id, template_label and template_tags. Sets build_template.
+# A finished template carries tags for its OS version and SSH key, so an outdated
+# one is noticed instead of being cloned.
+- name: "Look for an existing {{ template_label }} template"
+  ansible.builtin.command:
+    argv: [qm, config, "{{ template_id }}"]
+  register: template_config
+  changed_when: false
+  failed_when: false
+
+- name: "Record whether the {{ template_label }} template must be built"
+  ansible.builtin.set_fact:
+    build_template: "{{ template_config.rc != 0 }}"
+
+- name: "Check that an existing {{ template_label }} template is current"
+  ansible.builtin.assert:
+    that:
+      - "template_config.stdout is search('(?m)^template: 1$')"
+      - template_tags | difference(found_tags) | length == 0
+    fail_msg: >-
+      VM {{ template_id }} already exists, but it is not this project's finished
+      {{ template_label }} template, or it was built for another version or SSH key.
+      Run playbooks/teardown.yml and choose to remove the templates, or delete it in
+      Proxmox. Then run this playbook again.
+    quiet: true
+  vars:
+    found_tags: "{{ (template_config.stdout | regex_search('(?m)^tags: (.*)$', '\\1') | default([''], true) | first).split(';') }}"
+  when: not build_template

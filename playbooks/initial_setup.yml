@@ -1,55 +1,45 @@
 ---
-- name: Generate SSH key for Kali VMs
+- name: Generate SSH key for the SOC VMs
   hosts: localhost
   gather_facts: false
   roles:
     - role: ../roles/generate_ssh_keys
 
-- name: Build the Kali template and fetch the OPNsense ISO
+- name: Build the templates and fetch the OPNsense ISO
   hosts: node_1
   become: true
   gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
+  tasks:
 
-  pre_tasks:
+    - name: Ensure ISO directory exists
+      ansible.builtin.file:
+        path: "{{ pve_iso_dir }}"
+        state: directory
+        mode: '0755'
 
-    # The template carries tags for its Kali version and SSH key, so an outdated
-    # template is noticed instead of being cloned.
-    - name: Work out the expected template tags
+    - name: Read the public SSH key
       ansible.builtin.set_fact:
-        template_tags:
-          - template
-          - "kali-{{ kali_version }}"
-          - "key-{{ (lookup('file', playbook_dir ~ '/../generated_keys/ansible_kali.pub') | hash('sha256'))[:12] }}"
+        soc_public_key: "{{ lookup('file', playbook_dir ~ '/../generated_keys/ansible_kali.pub') }}"
 
-    - name: Look for an existing template
-      ansible.builtin.command:
-        argv: [qm, config, "{{ template_vmid }}"]
-      register: template_config
-      changed_when: false
-      failed_when: false
+    - name: Fetch the OPNsense ISO
+      ansible.builtin.include_role:
+        name: ../roles/opnsense_iso
 
-    - name: Record whether the template must be built
-      ansible.builtin.set_fact:
-        build_template: "{{ template_config.rc != 0 }}"
-
-    - name: Check that an existing template is current
-      ansible.builtin.assert:
-        that:
-          - "template_config.stdout is search('(?m)^template: 1$')"
-          - template_tags | difference(found_tags) | length == 0
-        fail_msg: >-
-          VM {{ template_vmid }} already exists, but it is incomplete, uses another
-          Kali version, or was built with another SSH key. Delete it, and the VMs
-          cloned from it, in Proxmox. Then run this playbook again.
-        quiet: true
+    - name: Build the Debian template
+      ansible.builtin.include_role:
+        name: ../roles/debian_template
       vars:
-        found_tags: "{{ (template_config.stdout | regex_search('(?m)^tags: (.*)$', '\\1') | default([''], true) | first).split(';') }}"
-      when: not build_template
+        template_id: "{{ debian_template_vmid }}"
+        template_label: Debian
+        template_tags: ["{{ project_tag }}", template, "debian-{{ debian_version }}", "key-{{ (soc_public_key | hash('sha256'))[:12] }}"]
 
-  roles:
-    - role: ../roles/download_image
-    - role: ../roles/extract_image
-    - role: ../roles/customize_image
-      when: build_template
-    - role: ../roles/create_template
-      when: build_template
+    - name: Build the Kali template
+      ansible.builtin.include_role:
+        name: ../roles/kali_template
+      vars:
+        template_id: "{{ kali_template_vmid }}"
+        template_label: Kali
+        template_tags: ["{{ project_tag }}", template, "kali-{{ kali_version }}", "key-{{ (soc_public_key | hash('sha256'))[:12] }}"]
+      when: "'kali-operator-1' in soc_nodes"

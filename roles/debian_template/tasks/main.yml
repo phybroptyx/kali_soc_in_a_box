@@ -1,0 +1,91 @@
+---
+- name: Check for an existing template
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/check_template.yml"
+
+# The image is made for cloud-init, so it needs no changes before it is used.
+# Without a serial port, Debian cloud images can crash on the first boot after
+# their disk was enlarged.
+- name: Build the Debian template
+  when: build_template
+  block:
+
+    - name: Download the Debian cloud image
+      ansible.builtin.get_url:
+        url: "{{ debian_url }}"
+        dest: "{{ debian_image_path }}"
+        checksum: "{{ debian_checksum }}"
+        tmp_dest: "{{ pve_iso_dir }}"
+        timeout: 60
+        mode: '0644'
+
+    - name: Create the Debian base VM
+      ansible.builtin.command:
+        argv:
+          - qm
+          - create
+          - "{{ template_id }}"
+          - --name
+          - "{{ debian_template_name }}"
+          - --memory
+          - "1024"
+          - --cores
+          - "1"
+          - --cpu
+          - host
+          - --ostype
+          - l26
+          - --agent
+          - enabled=1
+          - --scsihw
+          - virtio-scsi-pci
+          - --serial0
+          - socket
+          - --vga
+          - std
+          - --net0
+          - "virtio,bridge={{ soc_bridge }}"
+          - --tags
+          - "{{ project_tag }}"
+
+    - name: Import the Debian disk
+      ansible.builtin.command:
+        argv: [qm, set, "{{ template_id }}", --scsi0, "{{ pve_storage_vm }}:0,import-from={{ debian_image_path }},discard=on"]
+
+    - name: Copy the public SSH key to Proxmox
+      ansible.builtin.copy:
+        content: "{{ soc_public_key }}\n"
+        dest: /root/.soc-in-a-box.pub
+        mode: '0600'
+
+    - name: Add the cloud-init drive and login
+      ansible.builtin.command:
+        argv:
+          - qm
+          - set
+          - "{{ template_id }}"
+          - --boot
+          - order=scsi0
+          - --ide2
+          - "{{ pve_storage_vm }}:cloudinit"
+          - --ciuser
+          - ansible
+          - --cipassword
+          - "{{ vm_password }}"
+          - --sshkeys
+          - /root/.soc-in-a-box.pub
+          - --ciupgrade
+          - "0"
+      no_log: true
+
+    - name: Remove the copied SSH key
+      ansible.builtin.file:
+        path: /root/.soc-in-a-box.pub
+        state: absent
+
+    - name: Tag the Debian template
+      ansible.builtin.command:
+        argv: [qm, set, "{{ template_id }}", --tags, "{{ template_tags | join(',') }}"]
+
+    - name: Convert the VM to a template
+      ansible.builtin.command:
+        argv: [qm, template, "{{ template_id }}"]

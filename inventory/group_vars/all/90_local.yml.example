@@ -12,3 +12,15 @@ pve_iso_dir: /var/lib/vz/template/iso
 soc_bridge: vmbr1
 wan_bridge: vmbr0
 wan_vlan: ""
+
+# Optional: different VM sizes, in MB of memory. These suit a host with more than
+# 64 GB RAM. List only the values that change.
+# vm_overrides:
+#   purple:
+#     memory: 32768
+#   eminence:
+#     memory: 32768
+
+# Optional: do not create kali-operator-1. You then set up the firewall from your
+# own browser through an SSH tunnel.
+# deploy_operator_console: false

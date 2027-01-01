@@ -1,0 +1,125 @@
+---
+# Deletes the SOC VMs, including their snapshots. Run from the project folder:
+#   ansible-playbook -i inventory/inventory.ini playbooks/teardown.yml --ask-vault-pass
+#
+# Only VMs that match this project's ID, name and tag are deleted. The control node
+# is never touched. Your settings, vault and SSH keys are kept.
+
+- name: Tear down the SOC
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars_prompt:
+    - name: remove_templates
+      prompt: "Also delete the VM templates and downloaded images? The next build must download them again (yes/no)"
+      default: "no"
+      private: false
+  vars:
+    with_templates: "{{ remove_templates | bool }}"
+    soc_vms: "{{ {'byzantium': {'id': byzantium_vmid}} | combine(vm_nodes) }}"
+    templates: "{{ {debian_template_name: {'id': debian_template_vmid}, kali_template_name: {'id': kali_template_vmid}} }}"
+    # Templates come last, because the VMs are clones of them.
+    candidates: "{{ (soc_vms | dict2items) + ((templates | dict2items) if with_templates else []) }}"
+    to_delete: []
+    left_alone: []
+  tasks:
+
+    - name: Read the node name
+      ansible.builtin.command: hostname -s
+      register: node_name
+      changed_when: false
+
+    - name: Check the node name
+      ansible.builtin.assert:
+        that: node_name.stdout == pve_node
+        fail_msg: "This server is '{{ node_name.stdout }}', but pve_node is '{{ pve_node }}'. Nothing was deleted."
+        quiet: true
+
+    - name: Look up each VM
+      ansible.builtin.command:
+        argv: [qm, config, "{{ item.value.id }}"]
+      loop: "{{ candidates }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: lookups
+      changed_when: false
+      failed_when: false
+
+    - name: Select the VMs of this project
+      ansible.builtin.set_fact:
+        to_delete: "{{ to_delete + [item.item] }}"
+      loop: "{{ lookups.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when:
+        - item.rc == 0
+        - "item.stdout is search('(?m)^name: ' ~ (item.item.key | regex_escape) ~ '$')"
+        - "item.stdout is search('(?m)^tags: (.*;)?' ~ (project_tag | regex_escape) ~ '(;|$)')"
+
+    - name: Note VMs that use the same ID but are not part of this project
+      ansible.builtin.set_fact:
+        left_alone: "{{ left_alone + [item.item] }}"
+      loop: "{{ lookups.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when:
+        - item.rc == 0
+        - item.item not in to_delete
+
+    - name: Show what will happen
+      ansible.builtin.debug:
+        msg:
+          - "Will be deleted, with all snapshots: {{ to_delete | map(attribute='key') | join(', ') or 'nothing' }}"
+          - "Downloaded images: {{ 'will be deleted' if with_templates else 'kept' }}"
+          - "Other VMs using our IDs, left alone: {{ left_alone | map(attribute='value') | map(attribute='id') | join(', ') or 'none' }}"
+
+    - name: Stop here if there is nothing to delete
+      ansible.builtin.meta: end_play
+      when: to_delete | length == 0 and not with_templates
+
+    - name: Ask for confirmation
+      ansible.builtin.pause:
+        prompt: "This cannot be undone. Type DELETE to continue, or anything else to cancel"
+      register: confirmation
+
+    - name: Check the confirmation
+      ansible.builtin.assert:
+        that: confirmation.user_input | default('') == 'DELETE'
+        fail_msg: Cancelled. Nothing was deleted.
+        quiet: true
+
+    - name: Stop the VMs
+      ansible.builtin.command:
+        argv: [qm, stop, "{{ item.value.id }}"]
+      loop: "{{ to_delete }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Delete the VMs
+      ansible.builtin.command:
+        argv: [qm, destroy, "{{ item.value.id }}", --purge, "1"]
+      loop: "{{ to_delete }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Delete the downloaded images
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ debian_image_path }}"
+        - "{{ kali_image_path }}"
+        - "{{ pve_iso_dir }}/{{ kali_archive }}"
+        - "{{ pve_iso_dir }}/{{ opnsense_iso }}"
+        - "{{ pve_iso_dir }}/{{ opnsense_iso }}.bz2"
+      when: with_templates
+
+    - name: Remove the generated settings from the control node
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../{{ item }}"
+        state: absent
+      loop:
+        - group_vars/global_vars.yml
+        - generated_config
+      delegate_to: localhost
+      become: false

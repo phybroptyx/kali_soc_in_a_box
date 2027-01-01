@@ -194,7 +194,7 @@
   <system>
     <optimization>normal</optimization>
     <hostname>byzantium</hostname>
-    <domain>kali.purple</domain>
+    <domain>{{ soc_domain }}</domain>
     <dnsallowoverride>1</dnsallowoverride>
     <group uuid="1de17f6f-8360-4b59-90dd-870e344e473d">
       <gid>1999</gid>
@@ -1642,7 +1642,7 @@
           <program>audit,configd.py,dhcpd,dhcrelay,dnsmasq,filterlog,firewall,dpinger,charon,ntp,ntpd,openvpn,unbound,squid,suricata</program>
           <level>info,notice,warn,err,crit,alert,emerg</level>
           <facility/>
-          <hostname>kali-purple.kali.purple</hostname>
+          <hostname>purple.{{ soc_domain }}</hostname>
           <certificate/>
           <port>9001</port>
           <rfc5424>0</rfc5424>
@@ -1753,7 +1753,7 @@
         <host uuid="5b454aa2-a88e-49de-9692-9b36826b3d63">
           <enabled>1</enabled>
           <hostname>byzantium</hostname>
-          <domain>kali.purple</domain>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1763,8 +1763,8 @@
         </host>
         <host uuid="34fbfc0c-af36-411e-aac2-2596b5b70037">
           <enabled>1</enabled>
-          <hostname>kali-purple</hostname>
-          <domain>kali.purple</domain>
+          <hostname>purple</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1774,8 +1774,8 @@
         </host>
         <host uuid="e4e3b72a-5557-4394-8a70-248400d99995">
           <enabled>1</enabled>
-          <hostname>kali-violet</hostname>
-          <domain>kali.purple</domain>
+          <hostname>violet</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1785,8 +1785,8 @@
         </host>
         <host uuid="be54a109-b26b-4d29-8d52-22720e5488aa">
           <enabled>1</enabled>
-          <hostname>kali-eminence</hostname>
-          <domain>kali.purple</domain>
+          <hostname>eminence</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1796,8 +1796,8 @@
         </host>
         <host uuid="2f815c94-79d0-4dd0-b9ab-5987ce7cd453">
           <enabled>1</enabled>
-          <hostname>kali-plum</hostname>
-          <domain>kali.purple</domain>
+          <hostname>plum</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1807,8 +1807,8 @@
         </host>
         <host uuid="9cdd53bf-cbd6-40fe-a6c6-dadd52ab7b13">
           <enabled>1</enabled>
-          <hostname>kali-amethyst</hostname>
-          <domain>kali.purple</domain>
+          <hostname>amethyst</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1818,8 +1818,8 @@
         </host>
         <host uuid="47571b0d-0566-4560-b672-2daae1f2b821">
           <enabled>1</enabled>
-          <hostname>kali-royal</hostname>
-          <domain>kali.purple</domain>
+          <hostname>royal</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1830,7 +1830,7 @@
         <host uuid="fdd75a4f-90af-44f1-a21b-3577d9ac9028">
           <enabled>1</enabled>
           <hostname>gitlab</hostname>
-          <domain>kali.purple</domain>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
@@ -1840,14 +1840,25 @@
         </host>
         <host uuid="5eb5c780-4777-42a5-85c1-38bc739317b3">
           <enabled>1</enabled>
-          <hostname>kali-indigo</hostname>
-          <domain>kali.purple</domain>
+          <hostname>indigo</hostname>
+          <domain>{{ soc_domain }}</domain>
           <rr>A</rr>
           <mxprio/>
           <mx/>
           <ttl/>
           <server>192.168.200.10</server>
           <description>SOC Services Node</description>
+        </host>
+        <host uuid="306f4cf7-f0b5-4294-9b22-0a340b4619cf">
+          <enabled>1</enabled>
+          <hostname>kali-operator-1</hostname>
+          <domain>{{ soc_domain }}</domain>
+          <rr>A</rr>
+          <mxprio/>
+          <mx/>
+          <ttl/>
+          <server>10.10.10.40</server>
+          <description>Operator Console</description>
         </host>
       </hosts>
       <aliases/>

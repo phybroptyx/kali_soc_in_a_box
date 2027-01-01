@@ -16,16 +16,34 @@ pve_iso_dir: /var/lib/vz/template/iso   # Directory behind pve_storage_iso
 soc_bridge: vmbr1                   # OVS bridge carrying the SOC VLANs
 wan_bridge: vmbr0                   # Bridge with Internet access
 wan_vlan: ""                        # VLAN tag for the firewall WAN; empty = untagged
-soc_domain: kali.purple
+soc_domain: purple.soc
 firewall_lan_ip: 10.10.10.1         # byzantium on the management network
 
-# --- Proxmox VM IDs --------------------------------------------------------
-template_vmid: 1002
-template_name: base-kali-template
-setup_vmid: 1003
-byzantium_vmid: 101
+# --- Deployment options ----------------------------------------------------
+# kali-operator-1 is used to set up the firewall, then stays as the first operator
+# console. Without it, you set up the firewall through an SSH tunnel instead.
+deploy_operator_console: true
 
-# --- Kali Linux ------------------------------------------------------------
+# --- Proxmox VMs -----------------------------------------------------------
+# Every VM of this project gets this tag. Teardown only deletes VMs that have it.
+project_tag: soc-in-a-box
+byzantium_vmid: 101
+debian_template_vmid: 1002
+debian_template_name: base-debian-template
+operator_vmid: 1003
+kali_template_vmid: 1004
+kali_template_name: base-kali-template
+
+# --- Debian (all SOC servers) ----------------------------------------------
+debian_version: "13"
+debian_codename: trixie
+debian_image: "debian-{{ debian_version }}-genericcloud-amd64.qcow2"
+debian_base_url: "https://cloud.debian.org/images/cloud/{{ debian_codename }}/latest"
+debian_url: "{{ debian_base_url }}/{{ debian_image }}"
+debian_checksum: "sha512:{{ debian_base_url }}/SHA512SUMS"
+debian_image_path: "{{ pve_iso_dir }}/{{ debian_image }}"
+
+# --- Kali Linux (operator console only) ------------------------------------
 kali_version: "2026.4"
 kali_archive: "kali-linux-{{ kali_version }}-qemu-amd64.7z"
 kali_url: "https://cdimage.kali.org/kali-{{ kali_version }}/{{ kali_archive }}"
@@ -41,15 +59,15 @@ opnsense_url: "{{ opnsense_mirror }}/releases/{{ opnsense_version }}/{{ opnsense
 opnsense_checksum: "sha256:95cafedda6d5b22ce832e249dc2309110fbee19f813ad78cf28bb3d387186bfb"
 
 # --- Elastic ---------------------------------------------------------------
-elastic_version: "9.0.1"
+elastic_version: "9.5.9"
 elastic_artifacts_url: https://artifacts.elastic.co/downloads
 
 # --- Credentials (values come from vault.yml) ------------------------------
 api_user: ansible@pam
 api_token_id: ansible-token
 api_token_secret: "{{ vault_api_token_secret }}"
-setup_user: kali
-setup_password: "{{ vault_setup_password }}"
+operator_user: kali                 # Desktop login on kali-operator-1
+vm_password: "{{ vault_setup_password }}"
 opnsense_root_password: "{{ vault_opnsense_root_password }}"
 elastic_password: "{{ vault_elastic_password }}"
 elastic_stack_ca_password: "{{ vault_elastic_stack_ca_password }}"

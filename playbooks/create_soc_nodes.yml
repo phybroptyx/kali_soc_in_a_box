@@ -9,12 +9,16 @@
     - role: ../roles/clone_vm
     - role: ../roles/start_vm
       vars:
-        vm: kali-setup
-        vm_id: "{{ setup_vmid }}"
+        vm: kali-operator-1
+        vm_id: "{{ vm_nodes['kali-operator-1'].id }}"
+      when: "'kali-operator-1' in soc_nodes"
 
-- name: Configure Setup Node
-  hosts: setup
+- name: Configure the operator console
+  hosts: operators
   become: true
   gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
   roles:
-    - role: ../roles/configure_setup_node
+    - role: ../roles/configure_operator
+      when: "'kali-operator-1' in soc_nodes"

@@ -6,7 +6,7 @@
     state: directory
     mode: '0700'
 
-- name: Generate SSH key pair for the Kali VMs
+- name: Generate SSH key pair for the SOC VMs
   ansible.builtin.command:
     argv: [ssh-keygen, -q, -t, ed25519, -N, "", -C, kali-soc-ansible, -f, "{{ playbook_dir }}/../generated_keys/ansible_kali"]
     creates: "{{ playbook_dir }}/../generated_keys/ansible_kali"

@@ -1,0 +1,88 @@
+---
+# Starts the nodes of the chosen deployment and brings them up to date.
+
+- name: Select the SOC nodes
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
+  tasks:
+
+    - name: Check the routes to the SOC networks
+      ansible.builtin.include_tasks: tasks/check_routes.yml
+
+    - name: Check that the nodes are in the inventory
+      ansible.builtin.assert:
+        that: vm_nodes[item].ip in groups['soc_vms']
+        fail_msg: "Add {{ vm_nodes[item].ip }} ({{ item }}) to its group in inventory/inventory.ini."
+        quiet: true
+      loop: "{{ soc_nodes | difference(['byzantium']) }}"
+
+    - name: Group the nodes of this deployment
+      ansible.builtin.add_host:
+        name: "{{ vm_nodes[item].ip }}"
+        groups: active_soc_nodes
+        soc_node: "{{ item }}"
+      loop: "{{ soc_nodes | difference(['byzantium']) }}"
+      changed_when: false
+
+- name: Start the SOC nodes
+  hosts: node_1
+  become: true
+  gather_facts: false
+  vars_files:
+    - ../group_vars/global_vars.yml
+  vars:
+    nodes_to_start: "{{ soc_nodes | difference(['byzantium']) }}"
+    # Memory in MB kept free for Proxmox and the control node
+    host_reserve: 4096
+  tasks:
+
+    - name: List the VMs
+      ansible.builtin.command: qm list
+      register: vm_list
+      changed_when: false
+
+    - name: Read the host memory
+      ansible.builtin.command: awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo
+      register: host_memory
+      changed_when: false
+
+    - name: Add up the memory of all running VMs and the nodes to start
+      ansible.builtin.set_fact:
+        memory_needed: >-
+          {%- set total = namespace(mb=0) -%}
+          {%- for line in vm_list.stdout_lines[1:] -%}
+          {%- set f = line.split() -%}
+          {%- if f[2] == 'running' or f[1] in nodes_to_start -%}
+          {%- set total.mb = total.mb + (f[3] | int) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ total.mb }}
+
+    - name: Check that the host has enough memory
+      ansible.builtin.assert:
+        that: memory_needed | int + host_reserve <= host_memory.stdout | int
+        fail_msg: >-
+          The running VMs plus the SOC nodes need {{ memory_needed }} MB, and
+          {{ host_reserve }} MB is kept for Proxmox, but the host has
+          {{ host_memory.stdout }} MB. Shut down VMs you do not need, or reduce
+          their memory in Proxmox.
+        quiet: true
+
+    - name: Start each SOC node
+      ansible.builtin.include_role:
+        name: ../roles/start_vm
+      vars:
+        vm: "{{ start_name }}"
+        vm_id: "{{ vm_nodes[start_name].id }}"
+      loop: "{{ nodes_to_start }}"
+      loop_control:
+        loop_var: start_name
+
+- name: Update the SOC nodes
+  hosts: active_soc_nodes
+  become: true
+  gather_facts: false
+  roles:
+    - role: ../roles/update_node

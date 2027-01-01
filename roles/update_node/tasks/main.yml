@@ -1,0 +1,85 @@
+---
+- name: Wait for the node to answer over SSH (up to 10 minutes)
+  ansible.builtin.wait_for_connection:
+    timeout: 600
+
+- name: Wait for cloud-init to finish
+  ansible.builtin.command: cloud-init status --wait
+  register: cloud_init
+  changed_when: false
+  failed_when: cloud_init.rc not in [0, 2]
+
+- name: Check that the node can resolve names through the firewall
+  ansible.builtin.command:
+    argv: [getent, ahostsv4, "byzantium.{{ soc_domain }}"]
+  register: firewall_name
+  changed_when: false
+  until: firewall_name.rc == 0
+  retries: 12
+  delay: 5
+
+# The node's own name must resolve to its network address, not to loopback, or
+# services such as Elasticsearch and Kibana cannot be reached from other nodes.
+# Cloud-init rebuilds /etc/hosts from the template at every boot, so change both.
+- name: Look for the cloud-init hosts template
+  ansible.builtin.stat:
+    path: /etc/cloud/templates/hosts.debian.tmpl
+  register: hosts_template
+
+- name: Map the node name to its network address
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '^127\.0\.1\.1\s'
+    line: "{{ vm_nodes[soc_node].ip }} {{ soc_node }}.{{ soc_domain }} {{ soc_node }}"
+  loop: "{{ ['/etc/hosts'] + (['/etc/cloud/templates/hosts.debian.tmpl'] if hosts_template.stat.exists else []) }}"
+
+- name: Upgrade all packages (this could take a while)
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    autoremove: true
+    lock_timeout: 600
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+    NEEDRESTART_MODE: a
+  async: 7200
+  poll: 15
+  register: upgrade
+
+- name: Install the Proxmox guest agent
+  ansible.builtin.apt:
+    name: qemu-guest-agent
+    state: present
+    lock_timeout: 600
+
+- name: Start the Proxmox guest agent
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+
+- name: Compare the running kernel with the newest installed one
+  ansible.builtin.shell: |
+    newest=$(ls -1v /boot/vmlinuz-* | tail -n 1)
+    [ "${newest#/boot/vmlinuz-}" = "$(uname -r)" ] && echo current || echo outdated
+  register: kernel
+  changed_when: false
+
+- name: Restart the node after an upgrade
+  ansible.builtin.reboot:
+    reboot_timeout: 900
+  when: upgrade is changed or kernel.stdout == 'outdated'
+
+- name: Look up the node's own name
+  ansible.builtin.command:
+    argv: [getent, ahostsv4, "{{ soc_node }}.{{ soc_domain }}"]
+  register: own_name
+  changed_when: false
+  until: own_name.rc == 0
+  retries: 12
+  delay: 5
+
+- name: Check that the node name does not point to loopback
+  ansible.builtin.assert:
+    that: own_name.stdout is search('(?m)^' ~ (vm_nodes[soc_node].ip | regex_escape) ~ '\s')
+    fail_msg: "{{ soc_node }} does not resolve to {{ vm_nodes[soc_node].ip }}. Check /etc/hosts on the node."
+    quiet: true
